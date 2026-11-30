@@ -1,0 +1,126 @@
+# CI for qi-json2.
+#
+# Three jobs:
+#   - verify          runs the mandatory verification order (test -> gofmt ->
+#                     vet -> golangci-lint) via `make verify`.
+#   - commit-message  enforces Conventional Commits with a non-empty body on the
+#                     pull request's own commits (qi-git-policy).
+#   - branch-flow     enforces the two-branch integration model: only a
+#                     `dev` -> `main` pull request may target `main`, and `main`
+#                     may never target `dev` (qi-git-policy).
+#
+# Intended as required status checks on `main` and `dev` once branch protection
+# is enabled: verify, commit-message, branch-flow.
+#
+# The Go version is pinned to 1.27.x on purpose: the root Makefile exports
+# GOEXPERIMENT=nojsonv2 (the v1 `encoding/json` contract), which requires a
+# toolchain that knows that experiment.
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main, dev]
+
+# Least privilege: the workflow only reads the repository.
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+          cache: true
+
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+          install-only: true
+
+      - name: make verify (test, gofmt, vet, golangci-lint)
+        run: make verify
+
+  commit-message:
+    name: commit-message
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate Conventional Commits with a non-empty body
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          failed=0
+
+          # Author commits only; merge commits are exempt from the policy.
+          while IFS= read -r sha; do
+            [ -z "$sha" ] && continue
+            subject="$(git log -1 --format=%s "$sha")"
+            body="$(git log -1 --format=%b "$sha")"
+
+            # Conventional Commits header: type(scope)!: description
+            if ! printf '%s' "$subject" \
+              | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^()]+\))?!?: .+'; then
+              echo "::error title=commit-message::$sha: header is not a Conventional Commit: $subject"
+              failed=1
+            fi
+
+            # A full body is mandatory (what changed and why).
+            if [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
+              echo "::error title=commit-message::$sha: commit body is empty; the policy requires a full body (what/why)."
+              failed=1
+            fi
+          done < <(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA")
+
+          exit "$failed"
+
+  branch-flow:
+    name: branch-flow
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce the two-branch integration model
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          echo "pull request: ${HEAD_REF} -> ${BASE_REF}"
+
+          case "$BASE_REF" in
+            main)
+              if [ "$HEAD_REF" != "dev" ]; then
+                echo "::error title=branch-flow::only the 'dev' -> 'main' pull request may target 'main' (got '${HEAD_REF}')."
+                exit 1
+              fi
+              ;;
+            dev)
+              if [ "$HEAD_REF" = "main" ]; then
+                echo "::error title=branch-flow::'main' must not target 'dev'; the integration pull request is 'dev' -> 'main'."
+                exit 1
+              fi
+              ;;
+          esac
