@@ -384,3 +384,65 @@ zero external dependencies and `internal/json` does not import `encoding/json`.
 **Branch.** `chore/t010-package-restructure`, stacked on
 `feature/t003-encoder-core` (not yet merged into `dev`), because the restructure
 operates on T003's code.
+
+## 2026-11-30 — Architecture pivot: compile-time-enforced, reflection-free (supersedes the T002–T009 plan)
+
+**Decision.** qi-json2 abandons the `encoding/json`-compatible, `any`-based API
+and adopts the **compile-time-enforced, reflection-free** model (the model used
+by both `mailru/easyjson` and the frozen first project `qi-json` v0.5.5). The
+entry points take typed interfaces (`Marshaler`/`Unmarshaler`), not `any`; there
+is no runtime fallback.
+
+**Why.** `Marshal(v any)` erases the static type, so the only way to walk an
+arbitrary value at runtime is reflection — and reflection is exactly what makes
+`encoding/json` slow. `any` and "no reflection" are mutually exclusive. Speed is
+the first goal, so the API is constrained to typed interfaces and the compiler
+enforces what can be encoded or decoded.
+
+**Evidence (verified against sources).**
+
+- `mailru/easyjson` v0.9.2 `helpers.go`: `Marshal(v Marshaler)` and
+  `Unmarshal(data []byte, v Unmarshaler)` — typed interfaces, no runtime
+  fallback, no reflection in the dispatch; reflection lives only in `gen/`.
+- frozen `qi-json` v0.5.5: zero `reflect`/`unsafe`/`encoding/json` imports in the
+  shipped module; dispatch by generics + interface assertions.
+
+**Consequences.**
+
+- Constitution amended (v2.0.0): §I (the API is compile-time-enforced, not
+  `encoding/json`-compatible), §IV (correctness, not `encoding/json`
+  compatibility, is the prerequisite), §V (`encoding/json` forbidden in the
+  shipped module, tests included), §VI (no `reflect`/`unsafe` in the runtime).
+- T002–T010 retired (superseded). T003's reflection-first encoder is superseded.
+  T001 (research) remains valid.
+- New task sequence: T011–T019.
+
+**API surface (frozen by this pivot; exact shapes settled in T013/T014).**
+
+- Interfaces: `Marshaler`, `Unmarshaler` (writer/reader-based).
+- Entry points: `Marshal(v Marshaler) ([]byte, error)`,
+  `Unmarshal(data []byte, v Unmarshaler) error`,
+  `MarshalIndent(v Marshaler, prefix, indent string) ([]byte, error)`.
+- Streaming: `Encoder`/`Decoder` (or `Writer`/`Reader`).
+- Types: `RawMessage`, `Number`. Syntax: `Valid(data []byte) bool`.
+- Errors: `SyntaxError`, `UnmarshalTypeError`, `MarshalerError`,
+  `InvalidUnmarshalError`.
+- No `any` entry points.
+
+**Package layout.** Root package = thin facade; `internal/scanner` (syntax),
+`internal/encode`, `internal/decode`; `cmd/qi-json2-gen` (build-time generator;
+reflection allowed only here).
+
+**Task sequence.**
+
+- T011 — amend the constitution, record this decision, reset the registry.
+- T012 — reflection-free syntax layer (`Valid` + tokenizer).
+- T013 — reflection-free encoder core (`Writer` + `Marshaler` + native types) + benchmarks.
+- T014 — reflection-free decoder core (`Reader` + `Unmarshaler` + native types) + benchmarks.
+- T015 — struct binding (compile-time accessor closures).
+- T016 — build-time code generator (`cmd/qi-json2-gen`).
+- T017 — facade + streaming + indent.
+- T018 — allocation reduction pass.
+- T019 — performance parity gate vs `encoding/json` and `mailru/easyjson`.
+
+**Branch.** `chore/t011-replan-reflection-free` (from `dev`).

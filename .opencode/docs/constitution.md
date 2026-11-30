@@ -1,6 +1,6 @@
 # qi-json2 Constitution
 
-A zero-external-dependency Go library for JSON serialization/deserialization (marshaling/unmarshaling) with an `encoding/json`-compatible exposed API. **SPEED is the first and primary value and goal**: faster than `encoding/json` and comparable in performance to `mailru/easyjson`, with zero (or fewer than `encoding/json`) allocations when this does not reduce speed. Semantics must be identical or as close as possible to `encoding/json` (streaming, `MarshalIndent`-style methods, network data serialization/deserialization). Reflection is avoided or very limited where that is compatible with the speed goal.
+A zero-external-dependency Go library for JSON serialization/deserialization (marshaling/unmarshaling) with a **compile-time-enforced, reflection-free** API. **SPEED is the first and primary value and goal**: faster than `encoding/json` and comparable in performance to `mailru/easyjson`, with zero (or fewer than `encoding/json`) allocations when this does not reduce speed. Wire semantics should match `encoding/json` where that does not cost speed. The shipped runtime uses no `reflect`, no `unsafe`, and no `encoding/json`; struct binding is compile-time accessor code, hand-written or generated at build time.
 
 ## Preamble
 
@@ -10,7 +10,7 @@ This constitution defines the non-negotiable engineering, protocol, quality, and
 
 ### I. Spec First
 
-`encoding/json` is the behavioral contract. The exposed API MUST be `encoding/json`-compatible and the observable semantics MUST be identical or as close as possible (streaming, `MarshalIndent`-style methods, network serialization/deserialization). The test suite pins the API shape and the observable semantics; the implementation follows the contract those tests enforce. Any intentional divergence from `encoding/json` MUST be documented and justified.
+The wire format is JSON (RFC 8259). The exposed API is **compile-time enforced**: the entry points take typed interfaces (`Marshaler`/`Unmarshaler`), not `any`, so the compiler — not runtime reflection — decides what can be encoded or decoded. `encoding/json` is a **reference for wire semantics only**, not an API contract; observable wire semantics SHOULD match it where doing so does not cost speed. The test suite pins the API shape and the observable semantics; the implementation follows the contract those tests enforce. Any intentional divergence MUST be documented and justified.
 
 ### II. Test-Driven Development (NON-NEGOTIABLE)
 
@@ -22,7 +22,7 @@ Tests MUST be written before production code. The red-green-refactor cycle is ma
 4. Refactor without changing behavior.
 5. Re-run all affected tests.
 
-Critical paths MUST have integration tests, and compatibility with `encoding/json` MUST be covered by tests.
+Critical paths MUST have integration tests. Wire-format compatibility with `encoding/json` MUST be covered by the differential tests in the non-shipped `bench/` module (the sole carve-out, §V); the shipped module's tests MUST NOT import `encoding/json`.
 
 ### III. Go Coding Standard (NON-NEGOTIABLE)
 
@@ -34,9 +34,9 @@ Uber Go Style Guide wherever they disagree. See that skill for the full rules.
 
 Speed is the project's first and primary value and goal. The library MUST be
 faster than `encoding/json` and comparable in performance to `mailru/easyjson`.
-Correctness and `encoding/json` compatibility are prerequisites: speed MUST NOT
-be obtained by silently changing semantics. Where a design choice only trades
-speed, the faster option wins unless it violates a higher principle.
+Correctness is a prerequisite: speed MUST NOT be obtained by silently changing
+wire semantics. Where a design choice only trades speed, the faster option wins
+unless it violates a higher principle.
 
 ### V. No External Dependencies (NON-NEGOTIABLE)
 
@@ -45,12 +45,17 @@ library only). `mailru/easyjson` is a benchmark/comparison reference only and
 MUST NOT be imported by the library's runtime code; it may appear only in
 benchmark/test dependencies. No dependency may be added to the runtime path.
 
-### VI. Minimal Reflection (NON-NEGOTIABLE)
+`encoding/json` MUST NOT be imported by the shipped module — **including its
+tests and benchmarks**. The nested, non-shipped `bench/` module is the sole
+carve-out: it exists only to compare against `encoding/json` and
+`mailru/easyjson`, and nothing in the shipped module may import it.
 
-Reflection MUST NOT be used — or only very limited — where that is compatible
-with the speed goal. Prefer code generation and static type knowledge over
-runtime reflection. Any remaining reflection use MUST be justified and measured
-(its cost quantified by benchmarks).
+### VI. No Reflection in the Runtime (NON-NEGOTIABLE)
+
+The shipped runtime MUST NOT use `reflect` or `unsafe`. Struct binding is
+achieved by compile-time accessor code — hand-written or emitted by the
+build-time generator (`cmd/qi-json2-gen`). Reflection MAY appear **only** in the
+generator, which runs at build time and is never imported by the runtime path.
 
 ### VII. Benchmark Gates (MANDATORY)
 
@@ -108,4 +113,4 @@ This constitution supersedes all other practices. Amendments require
 documentation, approval, and a migration note. Any pull request or review MUST
 verify compliance with it. Complexity must be justified.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-30 | **Last Amended**: 2026-11-30
+**Version**: 2.0.0 | **Ratified**: 2026-11-30 | **Last Amended**: 2026-11-30
