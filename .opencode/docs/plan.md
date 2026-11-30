@@ -60,3 +60,200 @@ nothing is lost.
 - Deleted `description.md` after capture.
 
 List of tasks: T001, T002, T003, T004, T005, T006, T007, T008, T009.
+
+## 2026-11-30 — Detailed plan for T002–T009 (informed by T001)
+
+**Source.** `docs/research/t001-json-internals.md` (T001, completed). This section
+sequences T002–T009; task status stays in `.opencode/docs/tasks.md` (this log
+carries rationale only).
+
+### Architecture decision — codegen vs reflection (from T001 §5)
+
+**Hybrid: generated fast paths + reflection fallback.** Adopt build-time code
+generation (à la easyjson) for the steady-state hot paths of user types, but
+(a) generated code reproduces `encoding/json` **v1** observable semantics
+exactly, and (b) a `reflect`-based generic path remains the fallback for types
+without a generated specialization and for `any`-interface decoding (§VI:
+reflection stays off the hot path and its residual cost is measured). The
+generator is a **build-time** tool using stdlib `go/ast`/`go/types` only; §V
+constrains the runtime path, not the generator. Rationale: T001 §2/§5.1 —
+easyjson's speed comes partly from semantics we are forbidden to change (float
+`'g'` formatting, case-sensitive keys, `unsafe`, third-party runtime deps), so
+pure codegen-with-divergence is not viable; T001 §4 — the stdlib v2 itself keeps
+reflection but pushes type logic into build-once closures, a middle ground.
+
+### Dependency / ordering summary
+
+- **Sequential spine:** T002 → (T003 ∥ T004) → T005 → T008 → T009.
+- **T002 blocks everything:** it pins the v1 API + semantics contract (tests)
+  that T003–T009 implement and measure.
+- **T003 (encoder) and T004 (decoder) are parallelizable** after T002 (disjoint
+  encode/decode code); the shared writer/scanner/buffer types must land first
+  (defined in T002's layout) to avoid merge conflicts.
+- **T007 (benchmark harness) is load-bearing** (§VII): a minimal harness must
+  land with T003 so each encode/decode task can ship its mandatory gate
+  (benchmarks vs **both** libs); T007 consolidates it and can proceed in
+  parallel with T003/T004.
+- **T005 (streaming) depends on** T003 + T004; **T006 (indent) depends on** T003
+  + the scanner/reformat layer.
+- **T008 depends on** T003–T006 complete + the T007 harness; **T009 depends on**
+  T008.
+
+```
+T002 ─┬─ T003 ─┬─ T005 ─┐
+      │        ├─ T006 ─┤
+      ├─ T004 ─┘        ├─ T008 ─ T009
+      └─ T007 ──────────┘
+```
+
+> **Gap found.** `Makefile` lists `bench`, `fuzz`, `generate` in `.PHONY` but
+> defines **no recipes** for them, so `make bench`/`make generate` currently
+> fail. T007 must add the `bench` target; the codegen work in T003/T004 must add
+> `generate`.
+
+### T002 — Public API surface & package layout
+
+1. **Objective.** Pin the `encoding/json`-compatible public API and package
+   layout in tests, and fix the codegen-vs-reflection boundary.
+2. **In scope.** Signatures for `Marshal`/`Unmarshal`/`MarshalIndent`, `Encoder`/
+   `Decoder`, `RawMessage`, `Number`, `Token`/`Delim`, `Compact`/`Indent`/
+   `HTMLEscape`, `Marshaler`/`Unmarshaler`/`TextMarshaler`/`TextUnmarshaler`;
+   package split (syntax/scanner, encode, decode, stream, indent, codegen).
+   **Out of scope.** Any performance tuning.
+3. **Dependencies.** None; blocks T003–T009. Must resolve T001 §5 open questions
+   on how far v1 quirks are reproduced.
+4. **Deliverable.** An API-freeze test suite + `doc.go` + package skeleton; a
+   written decision on the generated-vs-reflected boundary.
+5. **Acceptance criteria.** Tests express v1 semantics: HTML-escaping default-on
+   for `Marshal`, `,string`, embedded-field dominance, `Number`, float `'f'`/`'e'`
+   cutoffs, case-insensitive field match, map-key sorting; the exported surface
+   compiles and is drop-in shaped; no reflection on the generated hot path.
+6. **Verification.** `make verify`; `go doc github.com/qi-lore/qi-json2`.
+7. **Risks / notes.** T001 §5.2/§5.3: must NOT adopt easyjson's divergences
+   (float `'g'`, no case-fold, `unsafe`). Open question: the reflection-fallback
+   boundary and whether it costs a hot-path branch (T001 §5 Risks).
+
+### T003 — Encoder core for Go native types
+
+1. **Objective.** Implement the generated (plus fallback) encoder core for Go
+   native types.
+2. **In scope.** bool/int/uint/float/string/`[]byte`/slice/array/map/struct/ptr/
+   interface via an append-oriented writer; v1 float `'f'`/`'e'` cutoffs;
+   `safeSet`/`htmlSafeSet` escaping; precomputed per-field name literals; map-key
+   sorting; cycle detection. **Out of scope.** Indentation (T006) and streaming
+   (T005).
+3. **Dependencies.** T002; shared writer/buffer types; a minimal T007 harness for
+   the §VII gate.
+4. **Deliverable.** An encoder producing byte-identical output to
+   `encoding/json` for the covered type set, with a generated specialization and
+   a reflect fallback.
+5. **Acceptance criteria.** Differential tests vs `encoding/json` on the harness
+   corpus pass; benchmarks vs **both** libs exist and beat `encoding/json`;
+   `b.ReportAllocs()` is reported; map output ordering matches v1.
+6. **Verification.** `make verify`; `go test -bench=. -benchmem`.
+7. **Risks / notes.** Reuse easyjson's chunked/size-classed buffers (T001 §2.5)
+   but NOT its `'g'` float format; map-key sort is a known allocation cost
+   (T001 §1.2).
+
+### T004 — Decoder core for Go native types
+
+1. **Objective.** Implement the generated (plus fallback) decoder core for Go
+   native types.
+2. **In scope.** Single-pass decode with scanner validation; literal rescan;
+   zero-copy unescaped strings; generated `switch key` dispatch **plus a folded
+   match** for case-insensitivity; `any`-interface fast paths; `Number`; overflow
+   checks; accumulated (non-fatal) errors. **Out of scope.** Streaming token API
+   (T005).
+3. **Dependencies.** T002; the scanner package; a minimal T007 harness.
+4. **Deliverable.** A decoder that accepts v1-valid input identically to
+   `encoding/json` and rejects invalid input identically.
+5. **Acceptance criteria.** Differential + negative tests vs `encoding/json`
+   pass; benchmarks beat `encoding/json`; allocations reported;
+   case-insensitive field matching preserved.
+6. **Verification.** `make verify`; `go test -bench=. -benchmem`.
+7. **Risks / notes.** v1's double scan is removed (T001 §1.3/§5.3) but invalid
+   input must still be rejected; folded matching adds cost vs easyjson's
+   case-sensitive switch.
+
+### T005 — Streaming and token API
+
+1. **Objective.** Implement the v1-compatible `Encoder`/`Decoder`/`Token`/`Delim`
+   surface.
+2. **In scope.** `Decoder` buffering/refill, `Token()`/`More`/`InputOffset`/
+   `Buffered`/`UseNumber`/`DisallowUnknownFields`; `Encoder` with `SetIndent`/
+   `SetEscapeHTML` and newline-per-value; `RawMessage`. **Out of scope.** No
+   net-new surface beyond v1.
+3. **Dependencies.** T003 and T004.
+4. **Deliverable.** Streaming/token behaviour identical to `encoding/json`.
+5. **Acceptance criteria.** Differential tests over token streams and
+   `json.Decoder` usage pass; `net/http`-style `Decode`/`Encode` round-trips
+   match.
+6. **Verification.** `make verify`; `go test -run 'Stream|Token'`.
+7. **Risks / notes.** T001 §5.4 — the v1 surface is the pinned contract;
+   easyjson has no compatible generic token API, so parity here is our own.
+
+### T006 — MarshalIndent / indentation
+
+1. **Objective.** Implement `MarshalIndent`, `Indent`, `Compact`, `HTMLEscape`.
+2. **In scope.** Scanner-driven reformatting, depth-inserted whitespace,
+   empty-container suppression, growth heuristic. **Out of scope.** —
+3. **Dependencies.** T003 (+ the scanner/reformat layer).
+4. **Deliverable.** Byte-identical formatting to `encoding/json`.
+5. **Acceptance criteria.** Differential formatting tests (nested, and empty
+   `{}`/`[]` suppressed) pass.
+6. **Verification.** `make verify`; targeted indent tests
+   (`go test -run 'Indent|Compact|HTMLEscape'`).
+7. **Risks / notes.** Must match v1's `indentGrowthFactor`/empty-container rules
+   (T001 §1.5).
+
+### T007 — Benchmark harness vs encoding/json and mailru/easyjson
+
+1. **Objective.** Build a reproducible harness comparing against **both**
+   `encoding/json` and `mailru/easyjson` on identical inputs.
+2. **In scope.** Corpora (twitter-status-like, big marshal, small request);
+   throughput + `b.ReportAllocs()`; adding the missing `bench` recipe to the
+   `Makefile`. **Out of scope.** Perf tuning (T008).
+3. **Dependencies.** T002; runs in parallel with T003/T004.
+4. **Deliverable.** `bench_test.go` + a working `make bench`; `mailru/easyjson`
+   as a **test-only** dependency (§V), never imported by runtime code.
+5. **Acceptance criteria.** Runs both reference libs; reports ns/op and
+   allocs/op for all three; identical input data across libs.
+6. **Verification.** `make bench`; `go test -bench=. -benchmem`.
+7. **Risks / notes.** easyjson needs its own codegen for its bench types (an
+   extra build step); keep it entirely in test scope. T001 §5.6 — this harness
+   makes T008/T009 gates objective.
+
+### T008 — Allocation reduction pass
+
+1. **Objective.** Drive allocations to zero (or fewer than `encoding/json`)
+   without reducing speed.
+2. **In scope.** Pooled encoder/decoder state; size-classed `sync.Pool` buffers;
+   no allocation for unescaped strings; map-sort avoidance where semantics allow;
+   utilization-aware pooling. **Out of scope.** Any semantics change.
+3. **Dependencies.** T003–T006 complete + the T007 harness.
+4. **Deliverable.** Measured allocation reduction with no throughput regression.
+5. **Acceptance criteria.** Zero steady-state allocation on the covered encode
+   paths; ≤ `encoding/json` elsewhere; no ns/op regression vs the pre-pass
+   baseline.
+6. **Verification.** `make verify`; `go test -bench=. -benchmem` before/after.
+7. **Risks / notes.** T001 §1.6/§5.5; naive pooling can pin large buffers — adopt
+   v2's utilization/strike logic (T001 §4).
+
+### T009 — Performance parity gate & report
+
+1. **Objective.** Prove faster than `encoding/json` and comparable to easyjson,
+   and validate network-serialization semantics parity.
+2. **In scope.** A committed benchmark report (throughput + allocations) and
+   semantics-parity validation (streaming/network encode–decode round-trips).
+   **Out of scope.** New features.
+3. **Dependencies.** T008.
+4. **Deliverable.** Committed benchmark report + parity-validation tests.
+5. **Acceptance criteria.** Faster than `encoding/json` on every harness case;
+   within a comparable margin of easyjson; allocations ≤ `encoding/json`; the
+   §VII gate passes.
+6. **Verification.** `make verify`; `make bench`.
+7. **Risks / notes.** T001 §5 — easyjson's residual edge (zero-copy lexer,
+   chunked buffers) is documented as a gap rather than closed by diverging from
+   v1 semantics.
+
+List of tasks: T002, T003, T004, T005, T006, T007, T008, T009.

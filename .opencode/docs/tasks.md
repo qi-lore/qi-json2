@@ -24,7 +24,6 @@ identifier.
 
 ### General
 
-- [ ] T001 - Deep research of the inner construction of `encoding/json` and `mailru/easyjson` (reflect vs codegen, encoder/decoder state machines, buffer handling, allocation strategy, streaming/token APIs) to inform our implementation
 - [ ] T002 - Define the core public API surface compatible with `encoding/json` (`Marshal`/`Unmarshal`, `MarshalIndent`-style methods) and package layout
 - [ ] T003 - Implement the encoder core for Go native types with limited/zero reflection, with benchmarks vs `encoding/json` and `mailru/easyjson`
 - [ ] T004 - Implement the decoder core for Go native types with limited/zero reflection, with benchmarks vs `encoding/json` and `mailru/easyjson`
@@ -37,3 +36,5 @@ identifier.
 ## Completed
 
 ### General
+
+- [X] T001 - Deep research of the inner construction of `encoding/json` and `mailru/easyjson` (reflect vs codegen, encoder/decoder state machines, buffer handling, allocation strategy, streaming/token APIs) to inform our implementation
