@@ -92,6 +92,28 @@ Semantic Versioning. Pre-1.0: a backward-compatible fix or documentation change
 is a patch; a new or changed capability is a minor. Breaking changes (including
 any divergence from `encoding/json` semantics) MUST be called out explicitly.
 
+### XII. The Inherit v1 Trap (NON-NEGOTIABLE)
+
+The predecessor project, `qi-json` v0.5.5, is a reference for the reflection-free,
+compile-time-enforced *model* only — never a source of design decisions to copy.
+Carrying v1's implementation decisions into qi-json2 is the **"Inherit v1 trap"**
+and MUST be avoided. It is a known dead end that has already been hit more than
+once.
+
+In particular:
+
+- qi-json2's API and struct-binding layer are **interface-based and non-generic**:
+  `Marshaler`/`Unmarshaler` with `EncodeJSON(*Writer)`/`DecodeJSON(*Reader)`.
+  Go generics are not used in the API or the binding layer.
+- v1's generic `Field[T]`/`Schema[T]` binding table — accessor closures keyed by a
+  generic struct type — is a dead end. Do not reproduce it.
+- Struct binding is compile-time accessor code built directly on the non-generic
+  interfaces, hand-written or emitted by the build-time generator.
+
+When a v1 design looks tempting, treat it as a warning, not a template. If a
+decision is genuinely needed, record it in the plan and confirm it with the user;
+never silently inherit v1's choice.
+
 ## Security Requirements
 
 - Never commit or expose secrets (`.env*`, `*.key`, `*.pem`, credentials).
@@ -113,4 +135,12 @@ This constitution supersedes all other practices. Amendments require
 documentation, approval, and a migration note. Any pull request or review MUST
 verify compliance with it. Complexity must be justified.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-30 | **Last Amended**: 2026-11-30
+### Amendment 2.1.0 — The Inherit v1 Trap (2026-12-01)
+
+Added §XII: qi-json2 MUST NOT inherit qi-json v1's design decisions. The API and
+struct-binding layer are interface-based and non-generic; v1's generic
+`Field[T]`/`Schema[T]` binding table is a dead end. No code migration is required
+(the frozen API is already non-generic); this is a governance rule for future
+work.
+
+**Version**: 2.1.0 | **Ratified**: 2026-11-30 | **Last Amended**: 2026-12-01
