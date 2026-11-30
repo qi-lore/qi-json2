@@ -481,3 +481,47 @@ possible from the tooling until that is granted.
 request before merging; require the status checks `verify`, `commit-message`,
 `branch-flow`; require conversation resolution; disallow force pushes; disallow
 deletions.
+
+## 2026-11-30 — T021 executed: forbidden-imports CI guard + legacy-removal scoping
+
+**Task.** T021 — add the forbidden-imports CI guard and scope the removal of the
+superseded T003 reflection encoder.
+
+**Gap found.** The architecture pivot (see the 2026-11-30 pivot section) marked
+T003 "superseded" but never explicitly assigned the *removal* of its reflection
+encoder or of its `encoding/json`-importing tests. Those artifacts therefore
+survived as live §V/§VI violations: `internal/json/encode_core.go`,
+`encode_fields.go`, `encode_gen.go`, `encode_generated.go` (all `reflect`) and
+the `encoding/json`-importing tests `internal/json/encode_gen_test.go` (also
+`reflect`) and the root `encode_test.go` (also `encoding/json`). T012 (syntax
+layer) correctly stayed in scope and did not touch them.
+
+**Decision — scope the removal.** The legacy reflection encoder
+(`internal/json/encode_core.go`, `encode_fields.go`, `encode_gen.go`,
+`encode_generated.go`) and the `encoding/json`-importing tests
+(`internal/json/encode_gen_test.go`, root `encode_test.go`) are deleted by
+**T017** — not T013 — because the legacy encoder is still the live `Marshal(any)`
+implementation until the facade switches to the typed API at T017; T013/T014
+provide the reflection-free replacements that make the old code removable.
+`cmd/codegen/main.go`'s `reflect` import is **allowed** by §VI (build-time
+generator, never imported by the runtime).
+
+**Decision — CI guard.** A new job `forbidden-imports` in
+`.github/workflows/ci.yml` runs `scripts/check-forbidden-imports.sh` (pure shell
++ awk, no toolchain). It scans every tracked shipped `.go` file (excluding the
+nested `bench/` module) for import specs of `reflect`, `unsafe` or
+`encoding/json` and fails on any file not in a **transitional allowlist**. The
+allowlist currently holds `cmd/codegen/main.go` (generator, §VI-permitted) and
+the six legacy T003 files (removed by T017). It is **self-shrinking**: a stale
+entry (file gone, or no longer importing a forbidden package) fails the check, so
+the list cannot silently rot. The job is added to the intended required status
+checks (`verify`, `forbidden-imports`, `commit-message`, `branch-flow`).
+
+**Note.** T016 renames the generator to `cmd/qi-json2-gen`; the stale-entry check
+will then force the allowlist's generator path to be updated.
+
+**Verification.** The guard passes on the current tree; a synthetic `reflect`
+import fails it (exit 1); a stale allowlist entry fails it (exit 1); the `doc.go`
+comment that merely mentions `encoding/json` does not false-positive; the
+workflow YAML parses with jobs `verify, forbidden-imports, commit-message,
+branch-flow`.
