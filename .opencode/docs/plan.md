@@ -674,3 +674,71 @@ green); `go list -deps ./internal/decode` shows no `reflect` and no
 `encoding/json` (Message 1710 vs 3561 ns/op; Small 304 vs 478 ns/op) and the
 cross-codec agreement test passes. Allocations exceed `encoding/json` on decode
 (Message 36/1728 B vs 24/912 B), deferred to the T018 allocation pass.
+
+## 2026-12-01 — T015 executed: reflection-free struct binding helper layer
+
+**Task & branch.** T015 — struct binding layer (compile-time accessor closures).
+Branch `feature/t015-struct-binding-layer` (from `dev`), commit `320abaf`.
+
+**What shipped.** New shipped package `internal/bind` (package `bind`), the
+non-generic, reflection-free helper layer that hand-written struct accessors and
+the build-time generator (T016) share on top of `internal/encode`'s `Writer` and
+`internal/decode`'s `Reader`:
+
+- `write.go` — value-only encode helpers: `WriteStringSlice`, `WriteBoolSlice`,
+  `WriteInt64Slice`, `WriteUint64Slice`, `WriteFloat64Slice` (nil → `null`, else
+  `[` … `]`), and `WriteStructSlice(nilSlice bool, length int, at func(int)
+  encode.Marshaler)` for nested `[]T`.
+- `read.go` — value-only decode helpers: `ReadStringSlice`, `ReadBoolSlice`,
+  `ReadInt64Slice`, `ReadUint64Slice`, `ReadFloat64Slice` (`null` → nil, `[]` →
+  non-nil empty, wrong kind → `*decode.TypeError`), and `ReadStructSlice(reset
+  func(null bool), elem func() decode.Unmarshaler)` for nested `[]T`.
+- `null.go` — `IfNotNull`, the null-vs-zero binding path.
+- `doc.go` — package doc.
+
+Each helper writes or reads exactly one JSON value (an array or `null`); the
+object key stays with the caller (`Writer.Key` / `Reader.Key` + `switch`), so a
+helper is never tied to a member name.
+
+Hand-written reference accessors using the helpers (the shape T016 emits) live in
+`internal/bind/accessor_test.go`: a representative `record` (scalars + `[]string`
++ `[]item` + one `,omitempty`-style string) implementing `encode.Marshaler` and
+`decode.Unmarshaler`, with round-trip, nil/empty/null and error-path tests.
+
+**Decision — non-generic leaf helpers with compile-time accessor closures
+(§XII).** The package takes no type parameters and uses no `reflect`, `unsafe` or
+`encoding/json`; it imports only `internal/encode` and `internal/decode`. A
+non-generic helper cannot name a nested element type, so the nested-slice helpers
+take caller-supplied closures — `at func(int) encode.Marshaler` to write element
+`i`, and `reset func(null bool)` / `elem func() decode.Unmarshaler` to prepare and
+append decoded elements. These are compile-time accessors resolved by the
+compiler, not a runtime type switch, and no v1 `Field[T]`/`Schema[T]` binding
+table is used — the §XII dead end is avoided.
+
+**Decision — null-vs-zero at the binding layer, not the core.** `Reader.Read*`
+yields the zero value on JSON `null` (T014's documented divergence); `IfNotNull`
+restores `encoding/json` v1's "null leaves a non-pointer scalar/struct member
+unchanged" semantics at the binding layer, using `Reader.IsNull`. Slices and the
+nested-struct slice reset to nil on `null` (`ReadStructSlice` `reset(true)`).
+
+**Scope.** The helper layer only. The generator (T016), the public facade and
+streaming/indent (T017), maps, cycle detection and `,string` are out of scope.
+The legacy `internal/json` reflection encoder/decoder and its
+`encoding/json`-importing tests remain (removed by T017).
+
+**Verification.** `make verify` passes (`0 issues`); `internal/bind` is at 82.8%
+statement coverage and `-race` clean; `scripts/check-forbidden-imports.sh` green;
+`go list -deps ./internal/bind` shows no `reflect` and no `encoding/json`. The
+§VII gate lives in the nested `bench/` module: an `internal/bind`-based codec
+(`bench/bind.go`) with encode and decode benchmarks vs `encoding/json` and
+`mailru/easyjson` (`b.ReportAllocs`) and a three-way agreement test
+(`TestBindCodecsAgree`). `make bench` passes with no regression vs
+`encoding/json` (Marshal Message 761 vs 834 ns/op; Unmarshal Message 1732 vs 3574
+ns/op); decode allocations match the T014 native baseline (36/1728 B) and remain
+deferred to the T018 allocation pass.
+
+**Note for T016.** The `bind` helpers are the leaf layer the generator should emit
+against; the closures it synthesises for `[]T` members carry a small indirection
+cost vs the fully inlined `bench/native.go` accessor (Marshal Message ≈ +145 ns/op
+in a single-run sample), so the generator may inline scalar/slice paths and
+reserve the closures for nested `[]T`.
