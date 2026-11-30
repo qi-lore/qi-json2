@@ -1,7 +1,7 @@
 // encode_gen.go declares the representative struct type specialized by the
 // build-time code generator and the registry the generated code populates.
 // The generated specialization lives in encode_generated.go; the generator is
-// internal/codegen.
+// cmd/codegen.
 package json
 
 import "reflect"

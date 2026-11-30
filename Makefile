@@ -37,7 +37,7 @@ race: ## Run the test suite with the race detector
 	$(GO) test $(PKG) -race -count=1
 
 generate: ## Regenerate the codegen encoder specialization
-	$(GO) run ./internal/codegen -src encode_gen.go -type codegenTarget -out encode_generated.go
+	$(GO) run ./cmd/codegen -src internal/json/encode_gen.go -type codegenTarget -out internal/json/encode_generated.go
 
 fmt: ## Format all Go files in place
 	gofmt -w .

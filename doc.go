@@ -20,30 +20,26 @@
 //
 // # Package layout
 //
-// The exported API lives in the single root package json. Its files are:
+// The public API is the root package json. It is a thin facade: type aliases
+// and one-line wrapper functions that re-export the implementation from the
+// internal/json package. External code imports github.com/qi-lore/qi-json2
+// and keeps the json package name; the aliases preserve type identity, so
+// errors.As and errors.Is behave as if the types were declared here.
 //
-//   - encode.go — Marshal, MarshalIndent, and the marshal-side interfaces
-//     Marshaler, TextMarshaler and TextUnmarshaler.
-//   - decode.go — Unmarshal, the Unmarshaler interface, and Number.
-//   - stream.go — Encoder, Decoder, NewEncoder, NewDecoder, and RawMessage.
-//   - valid.go  — Valid.
-//   - errors.go — the exported error types and the unexported sentinel.
-//   - doc.go    — this documentation.
+// The implementation and the types it owns live in internal/json:
 //
-// Internally the implementation is planned to be split into unexported
-// packages, materialized by later tasks rather than by this one:
+//   - encode.go, decode.go, stream.go and valid.go — the public functions and
+//     the streaming types, re-exported by the facade.
+//   - errors.go — the exported error types, re-exported by the facade.
+//   - encode_core.go, encode_fields.go, encode_string.go and encode_compact.go
+//     — the reflection-driven encoder core.
+//   - encode_gen.go and encode_generated.go — the generated-encoder target and
+//     its build-time specialization.
 //
-//   - syntax/scanner — the byte-at-a-time JSON syntax state machine shared by
-//     validation and decoding.
-//   - encode — the encoder core.
-//   - decode — the decoder core.
-//   - stream — the streaming state machines.
-//   - codegen — the build-time generator.
-//
-// This file records that decision only. The exported surface is currently a
-// compilable skeleton: bodies return the zero value and an unexported sentinel
-// error, and the single configuration setter is a no-op. Behaviour is
-// implemented in later tasks.
+// The build-time generator is the cmd/codegen command. It writes
+// internal/json/encode_generated.go from internal/json/encode_gen.go and is
+// invoked by the Makefile's generate target; it is never imported by the
+// library's runtime path.
 //
 // # Generated code versus reflection
 //
