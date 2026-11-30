@@ -446,3 +446,38 @@ reflection allowed only here).
 - T019 — performance parity gate vs `encoding/json` and `mailru/easyjson`.
 
 **Branch.** `chore/t011-replan-reflection-free` (from `dev`).
+
+## 2026-11-30 — CI added (verify + policy checks); branch protection deferred
+
+**Task.** T020 — add the CI workflow. Branch `chore/ci-workflows`, PR #1
+(`chore/ci-workflows` → `dev`).
+
+**What shipped.** `.github/workflows/ci.yml` with three jobs:
+
+- `verify` — `make verify` (test → gofmt → vet → golangci-lint) on Go 1.27.x
+  (the toolchain the root Makefile's `GOEXPERIMENT=nojsonv2` requires). Runs on
+  every push and on pull requests to `main` and `dev`.
+- `commit-message` — rejects pull-request commits whose subject is not a
+  Conventional Commit or whose body is empty (qi-git-policy). Runs on pull
+  requests.
+- `branch-flow` — enforces the two-branch integration model: only `dev` may
+  target `main`, and `main` may never target `dev`. Runs on pull requests.
+
+All three jobs pass on PR #1 (verified via the Actions run).
+
+**Decision — required status checks (when protection is enabled).** `verify`,
+`commit-message`, and `branch-flow` are the intended required status checks on
+`main` and `dev`.
+
+**Blocker — branch protection deferred.** Branch protection cannot be enabled
+yet: the `qi-lore` org is on the free plan and `qi-json2` was private, and both
+branch-protection rules and rulesets require GitHub Team (or Pro) for private
+repositories. The user is switching the repository to public and will apply
+protection later ("CI only for now"). Separately, the current fine-grained PAT
+lacks the `Administration` permission, so branch-protection writes are not
+possible from the tooling until that is granted.
+
+**Branch-protection spec to apply later** (on `main` and `dev`): require a pull
+request before merging; require the status checks `verify`, `commit-message`,
+`branch-flow`; require conversation resolution; disallow force pushes; disallow
+deletions.
