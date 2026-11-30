@@ -613,3 +613,64 @@ import in the new source (`scripts/check-forbidden-imports.sh` green);
 passes: on the covered cases qi-json2 is faster than `encoding/json` (Message 606
 vs 678 ns/op; Small 77 vs 107 ns/op) and on par with `easyjson` (Message 599,
 Small 81) with fewer allocations (1 vs 5/2).
+
+## 2026-12-01 — T014 executed: reflection-free decoder core
+
+**Task & branch.** T014 — reflection-free decoder core (`Reader` + `Unmarshaler` +
+native types). Branch `feature/t014-reflection-free-decoder-core` (from `dev`).
+
+**What shipped.** New shipped package `internal/decode` (package `decode`), the
+reflection-free successor to the superseded reflection decoder:
+
+- `reader.go` — the `Reader` mirroring the `Writer`: native-type readers
+  (`ReadNull`, `ReadBool`, `ReadInt`/`ReadUint` with range checks,
+  `ReadFloat32`/`ReadFloat64`, `ReadString`), container framing
+  (`BeginObject`/`EndObject`/`BeginArray`/`EndArray`) with key/value validation,
+  member iteration (`Key`, `More`), `IsNull`, `Skip`, `Reset` and a sticky error.
+  It drives `internal/scanner`'s `Tokenizer` for single-pass, syntax-validated
+  parsing and adds a frame stack giving the same misuse contract as `Writer`.
+- `unquote.go` — string unescaping matching `encoding/json` (short escapes,
+  `\uXXXX`, surrogate pairs, lone/unpaired surrogates → U+FFFD, invalid UTF-8 →
+  U+FFFD) with a plain-string fast path.
+- `unmarshal.go` — the `Unmarshaler` interface (`DecodeJSON(*Reader) error`,
+  pairing with T013's `EncodeJSON`) and `Unmarshal(data, v)` (nil check, sticky
+  error, exact-consume of one top-level value).
+- `errors.go` — `TypeError{Value,Target,Offset}`, the decode counterpart to
+  `UnmarshalTypeError`; the facade maps it and fills in the Go type.
+- `doc.go` — package doc.
+
+The T014 gate lives in the nested, non-shipped `bench/` module: hand-written
+reflect-free `DecodeJSON` accessors (`bench/native_decode.go`, the shape T016
+generates), `BenchmarkUnmarshal{Message,Small}Native` vs `encoding/json` and
+`mailru/easyjson` with `b.ReportAllocs()`, and `TestNativeDecodeAgree` asserting
+identical decoded values across all three codecs.
+
+**Decision — `Unmarshaler`'s method is `DecodeJSON(*Reader) error`,** pairing with
+`EncodeJSON` and avoiding `go vet`'s `stdmethods` check on a non-standard
+`UnmarshalJSON` signature (the pivot froze the interface name, not the method
+name). Compile-time enforced, so no reflection.
+
+**Decision — error mapping deferred to T017.** `Reader` does not import
+`internal/json` (avoids the T017 cycle), so syntax errors surface as
+`scanner.Error` and type mismatches as `decode.TypeError`; T017 maps both to the
+public error types.
+
+**Scope.** Native-type decoding plus container framing. Struct binding (T015),
+the generator (T016), facade/streaming (T017), indent, maps, cycle detection and
+`,string` are out of scope. The legacy `internal/json` reflection decoder and its
+`encoding/json`-importing tests remain; their removal belongs to T017.
+
+**Known deviation — null-as-zero for pre-populated targets.** A scalar `Read*`
+treats JSON `null` as the zero value (matching `encoding/json` for a fresh
+target); for a pre-populated target this differs from `encoding/json`'s "leave
+unchanged". The binding layer (T015) can use `IsNull` if exact preservation is
+needed.
+
+**Verification.** `make verify` passes (`0 issues`); `internal/decode` is at
+91.5% statement coverage and is `-race` clean; no `reflect`/`unsafe`/
+`encoding/json` import in the new source (`scripts/check-forbidden-imports.sh`
+green); `go list -deps ./internal/decode` shows no `reflect` and no
+`encoding/json`. `make bench` passes: qi-json2 decodes faster than
+`encoding/json` (Message 1710 vs 3561 ns/op; Small 304 vs 478 ns/op) and the
+cross-codec agreement test passes. Allocations exceed `encoding/json` on decode
+(Message 36/1728 B vs 24/912 B), deferred to the T018 allocation pass.
