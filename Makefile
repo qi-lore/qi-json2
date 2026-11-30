@@ -11,6 +11,13 @@ FUZZ_TIME     ?= 10s
 BENCH_TIME    ?= 1s
 COVER_PROFILE ?= cover.out
 
+# qi-json2 implements the classic encoding/json (v1) semantics. go1.27 enables
+# the jsonv2 implementation by default, so pin the classic implementation for the
+# differential tests and benchmarks. Override on the command line to compare
+# against jsonv2 instead.
+GOEXPERIMENT  ?= nojsonv2
+export GOEXPERIMENT
+
 .DEFAULT_GOAL := help
 .PHONY: help verify test race generate fmt fmt-check vet lint fuzz bench cover clean
 
@@ -28,6 +35,9 @@ test: ## Run the test suite (no cache)
 
 race: ## Run the test suite with the race detector
 	$(GO) test $(PKG) -race -count=1
+
+generate: ## Regenerate the codegen encoder specialization
+	$(GO) run ./internal/codegen -src encode_gen.go -type codegenTarget -out encode_generated.go
 
 fmt: ## Format all Go files in place
 	gofmt -w .
@@ -47,6 +57,9 @@ vet: ## Run go vet
 lint: ## Run golangci-lint (v2, default linters)
 	@command -v $(GOLANGCI_LINT) >/dev/null || { echo "$(GOLANGCI_LINT) is not installed"; exit 1; }
 	$(GOLANGCI_LINT) run
+
+bench: ## Run the nested bench module: parity gate + marshal benchmarks vs encoding/json and mailru/easyjson
+	cd bench && $(GO) test ./... -bench=. -benchmem -benchtime=$(BENCH_TIME)
 
 cover: ## Write a coverage profile and print per-function coverage
 	$(GO) test $(PKG) -count=1 -coverprofile=$(COVER_PROFILE)

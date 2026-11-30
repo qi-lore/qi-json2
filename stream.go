@@ -11,10 +11,11 @@ import "io"
 type RawMessage []byte
 
 // MarshalJSON returns m as the JSON encoding of m.
-//
-// skeleton; implemented in T005.
 func (m RawMessage) MarshalJSON() ([]byte, error) {
-	return nil, errNotImplemented
+	if m == nil {
+		return []byte("null"), nil
+	}
+	return m, nil
 }
 
 // UnmarshalJSON sets *m to a copy of data.

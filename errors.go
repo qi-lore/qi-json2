@@ -3,7 +3,10 @@
 
 package json
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 // errNotImplemented is returned by the skeleton stubs. It is unexported so
 // that it does not become part of the public API surface.
@@ -12,22 +15,37 @@ var errNotImplemented = errors.New("json: not implemented")
 // MarshalerError represents an error from calling a MarshalJSON or MarshalText
 // method.
 //
-// Type is declared as any in this skeleton and becomes reflect.Type once the
-// reflection fallback lands, matching the standard library's json package.
+// Type is the reflect.Type of the value whose method failed, held as any so the
+// field does not force reflection into the exported surface. sourceFunc records
+// which method was called ("MarshalJSON" or "MarshalText").
 type MarshalerError struct {
 	Type any
 	Err  error
+
+	sourceFunc string
 }
 
 // Error implements the error interface.
-//
-// skeleton; implemented in T005.
 func (e *MarshalerError) Error() string {
-	return "json: error calling MarshalJSON"
+	srcFunc := e.sourceFunc
+	if srcFunc == "" {
+		srcFunc = "MarshalJSON"
+	}
+	return "json: error calling " + srcFunc +
+		" for type " + typeString(e.Type) +
+		": " + e.Err.Error()
 }
 
 // Unwrap returns the underlying error.
 func (e *MarshalerError) Unwrap() error { return e.Err }
+
+// typeString renders an error's Type field, which holds a reflect.Type.
+func typeString(t any) string {
+	if s, ok := t.(interface{ String() string }); ok {
+		return s.String()
+	}
+	return fmt.Sprint(t)
+}
 
 // UnmarshalTypeError describes a JSON value that was not appropriate for a
 // value of a specific Go type.
