@@ -23,7 +23,7 @@ set -euo pipefail
 
 # Allowlist: one "path<TAB>reason" entry per line. Keep it short and shrinking.
 allowlist=$(cat <<'EOF'
-cmd/codegen/main.go	build-time generator; reflection is permitted by VI
+cmd/qi-json2-gen/main.go	build-time generator; reflection is permitted by VI
 internal/json/encode_core.go	legacy T003 reflection encoder; removed by T013/T017
 internal/json/encode_fields.go	legacy T003 reflection encoder; removed by T013/T017
 internal/json/encode_gen.go	legacy T003 codegen target; removed by T013/T017
@@ -56,9 +56,14 @@ is_allowed_file() {
 fail=0
 violations_seen=' '
 
-# Scan every tracked shipped .go file (bench/ is a separate module).
+# Scan every shipped .go file in the working tree — tracked and untracked but
+# not ignored — so a new file is guarded before it is committed. bench/ is a
+# separate module and is excluded.
 while IFS= read -r file; do
 	[ -z "$file" ] && continue
+	# A tracked file deleted from the working tree (its removal not yet
+	# committed) has no content to scan.
+	[ -f "$file" ] || continue
 	specs="$(import_specs "$file")"
 
 	hit=''
@@ -76,7 +81,7 @@ while IFS= read -r file; do
 		echo "::error title=forbidden-imports file=$file::$file imports \"$hit\", which constitution V/VI forbids in the shipped module."
 		fail=1
 	fi
-done < <(git ls-files '*.go' | grep -v '^bench/')
+done < <(git ls-files --cached --others --exclude-standard '*.go' | grep -v '^bench/')
 
 # A stale allowlist entry must be removed so the list keeps shrinking.
 while IFS=$'\t' read -r file reason; do

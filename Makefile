@@ -36,8 +36,9 @@ test: ## Run the test suite (no cache)
 race: ## Run the test suite with the race detector
 	$(GO) test $(PKG) -race -count=1
 
-generate: ## Regenerate the codegen encoder specialization
-	$(GO) run ./cmd/codegen -src internal/json/encode_gen.go -type codegenTarget -out internal/json/encode_generated.go
+generate: ## Regenerate the fixture accessors with the build-time generator
+	$(GO) run ./cmd/qi-json2-gen -src cmd/qi-json2-gen/example/model.go -type Item -out cmd/qi-json2-gen/example/item_gen.go
+	$(GO) run ./cmd/qi-json2-gen -src cmd/qi-json2-gen/example/model.go -type Model -out cmd/qi-json2-gen/example/model_gen.go
 
 fmt: ## Format all Go files in place
 	gofmt -w .
