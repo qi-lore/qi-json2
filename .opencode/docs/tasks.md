@@ -35,6 +35,7 @@ identifier.
 
 ### General
 
+- [X] T010 - Restructure the module: move every `package main` to `cmd/`, the implementation logic to `internal/`, and leave only the public API at the root package
 - [X] T003 - Implement the encoder core for Go native types with limited/zero reflection, with benchmarks vs `encoding/json` and `mailru/easyjson`
 - [X] T002 - Define the core public API surface compatible with `encoding/json` (`Marshal`/`Unmarshal`, `MarshalIndent`-style methods) and package layout
 - [X] T001 - Deep research of the inner construction of `encoding/json` and `mailru/easyjson` (reflect vs codegen, encoder/decoder state machines, buffer handling, allocation strategy, streaming/token APIs) to inform our implementation
