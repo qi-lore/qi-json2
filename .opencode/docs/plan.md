@@ -482,6 +482,45 @@ request before merging; require the status checks `verify`, `commit-message`,
 `branch-flow`; require conversation resolution; disallow force pushes; disallow
 deletions.
 
+## 2026-11-30 — T012 executed: reflection-free syntax layer
+
+**Task & branch.** T012 — reflection-free syntax layer: single-pass `Valid` and
+the tokenizer. Branch `feature/t012-reflection-free-syntax-layer` (from `dev`).
+
+**What shipped.** New `internal/scanner` (package `scanner`): `valid.go`
+(`Valid` plus the internal `validate` core); `scan.go` (the single-pass validator
+state machine, scalar scanners, whitespace/string-stop lookup tables, a SWAR
+word-at-a-time string fast path, and an `Error` type carrying `Offset int64` plus
+a message); `token.go` (a pull-based `Tokenizer`: `NewTokenizer`/`Peek`/`Read*`/
+`Begin*`/`End*`/`Skip`/`Offset`/`Err`, with a `Kind` taxonomy and an inline +
+overflow frame stack); `doc.go`. `internal/json/valid.go` now delegates `Valid`
+to `scanner.Valid`, and a new root `valid_test.go` exercises it through the
+facade.
+
+**Decisions.** The validator is single-pass with an explicit container stack held
+inline (32 levels) and grown on the heap beyond; `Valid` imposes no nesting depth
+limit and does not validate UTF-8 (a documented divergence from
+`encoding/json`). `Tokenizer` is slice-backed only; `io.Reader` streaming/refill
+is deferred to T017. `scanner.Error` (offset + message) is mapped to the public
+`SyntaxError` by T014/T017.
+
+**§VI compliance fix (rework round).** The first cut imported `encoding/binary`
+for the SWAR word load; because `encoding/binary` imports `reflect`, that pulled
+`reflect` into the linked runtime (verified: `reflect.init`/`inittask`/type
+descriptors retained), violating constitution §VI. Replaced with an in-package
+`load64` byte-assembly helper; the scanner's only direct import is now `strconv`,
+and the linked binary retains no `reflect` symbols.
+
+**Verification.** `make verify` passes (`0 issues`); `internal/scanner` coverage
+98.1%; `go test -fuzz FuzzValid` passes; randomized differential tests pin the
+SWAR fast path to byte-at-a-time references; no `reflect`/`unsafe`/`encoding/json`
+in the package; `go list -deps ./internal/scanner` has no `reflect`.
+
+**Out of scope / notes.** The legacy `internal/json` reflection encoder (T003)
+and its tests still use `reflect`/`encoding/json`; their removal belongs to
+T013/T014/T017. No benchmarks shipped (T012 adds syntax validation, not
+encode/decode; §VII's comparison targets are inadmissible in the shipped module)
+— performance measurement stays with T018/T019.
 ## 2026-11-30 — T021 executed: forbidden-imports CI guard + legacy-removal scoping
 
 **Task.** T021 — add the forbidden-imports CI guard and scope the removal of the
