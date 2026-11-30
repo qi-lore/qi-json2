@@ -286,3 +286,42 @@ avoided on request); exact standard-library parity for those fields later means
 **Verification.** `go build ./...`, `gofmt -l`, `go vet`, and
 `golangci-lint run` (v2.15.0; the v1.64.8 on `PATH` cannot decode go1.27 export
 data) all pass; the `encoding/json` grep is empty.
+
+## 2026-11-30 — T003 executed: encoder core + nested benchmark module
+
+**Task.** T003 — encoder core for Go native types. Branch
+`feature/t003-encoder-core`, commit `405e985`
+(`feat(encode): implement the encoder core and isolate the benchmark harness`).
+
+**What shipped.** `Marshal` now produces output byte-identical to
+`encoding/json` (v1) for the covered Go type set, via a reflection-driven generic
+encoder plus a build-time code-generated specialization (`internal/codegen` →
+`encode_generated.go`). `MarshalIndent` remains a stub (T006); decoding remains
+T004.
+
+**Decision — v1 contract pinned via `GOEXPERIMENT=nojsonv2`.** `encoding/json` is
+the behavioural contract and the plan pins its **v1** semantics. go1.27 enables
+the jsonv2 implementation by default (verified: the `encoding/json` v1 files
+carry `//go:build !goexperiment.jsonv2`, and the go directive in `go.mod` does
+NOT select the implementation — only the build-time experiment does). The root
+`Makefile` therefore exports `GOEXPERIMENT=nojsonv2` (overridable) so the
+differential tests and the benchmark baseline stay on v1. The tests also pass
+under the jsonv2 default: the three cases where v1 and v2 diverge (invalid
+UTF-8, `MarshalerError` type name, empty `RawMessage`) assert the pinned v1
+expectation behind a `v1EncodingJSON` guard. Known risk: `nojsonv2` is a
+*negative* experiment flag and would break if a future Go removes the v1
+implementation.
+
+**Decision — benchmark harness in a nested module.** The cross-library harness
+lives in its own nested module `github.com/qi-lore/qi-json2/bench` (its own
+`go.mod`/`go.sum`), so the shipped `github.com/qi-lore/qi-json2` module keeps
+**zero external dependencies** (`go list -deps` shows no easyjson; the root
+`go.sum` is gone). `mailru/easyjson` is imported only by the bench module.
+`bench/` holds `model.go`, a committed generated `model_easyjson.go`
+(`-no_std_marshalers`), `bench_test.go`, an `agree_test.go` parity gate, and a
+`README.md`. `make bench` runs the nested module; `make verify`/`test` stay
+root-module only.
+
+**Note for T007.** The bench harness seed now exists in `bench/` (marshal-only,
+two shapes). T007 should extend it (more shapes, both directions) rather than
+create it from scratch, and the `bench` Makefile recipe is already present.
