@@ -25,7 +25,6 @@ identifier.
 
 ### General
 
-- [ ] T012 - Implement the reflection-free syntax layer: single-pass `Valid` and the tokenizer
 - [ ] T013 - Implement the reflection-free encoder core (`Writer` + `Marshaler` + native types) with benchmarks vs `encoding/json` and `mailru/easyjson`; supersede the T003 reflection encoder core (deleted by T017 once the facade no longer needs it)
 - [ ] T014 - Implement the reflection-free decoder core (`Reader` + `Unmarshaler` + native types) with benchmarks
 - [ ] T015 - Implement the struct binding layer (compile-time accessor closures)
@@ -39,6 +38,7 @@ identifier.
 ### General
 
 - [X] T021 - Add the forbidden-imports CI guard and scope the legacy T003 encoder removal
+- [X] T012 - Implement the reflection-free syntax layer: single-pass `Valid` and the tokenizer
 - [X] T020 - Add the CI workflow (verify, commit-message, branch-flow)
 - [X] T011 - Amend the constitution, record the architecture pivot, and reset the task registry
 - [X] T001 - Deep research of the inner construction of `encoding/json` and `mailru/easyjson`
