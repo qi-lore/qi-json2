@@ -742,3 +742,61 @@ against; the closures it synthesises for `[]T` members carry a small indirection
 cost vs the fully inlined `bench/native.go` accessor (Marshal Message ≈ +145 ns/op
 in a single-run sample), so the generator may inline scalar/slice paths and
 reserve the closures for nested `[]T`.
+
+## 2026-12-01 — T016 executed: build-time code generator
+
+**Task & branch.** T016 — build-time code generator. Branch
+`feature/t016-build-time-code-generator` (from `dev`), commit `cc94ebd`
+(`feat(cmd): add the build-time code generator cmd/qi-json2-gen`). PR #9
+(`feature/t016-build-time-code-generator` → `dev`).
+
+**What shipped.** New `cmd/qi-json2-gen` (package `main`): CLI
+`-src FILE -type NAME -out FILE`; parses with `go/parser`, finds the named struct,
+emits `EncodeJSON(*encode.Writer) error` and `DecodeJSON(*decode.Reader) error`
+built on `internal/encode`, `internal/decode` and `internal/bind`, formats with
+`go/format`. It reproduces the hand-written reference shape in
+`internal/bind/accessor_test.go` and `bench/bind.go`.
+
+**Scope of the emitted accessors.** Exported fields; `json` tag name, `-`,
+`,omitempty`; scalars (string, bool, the int/uint families, float32/float64);
+scalar slices; nested `[]T` whose pointer type implements the interfaces.
+Unsupported constructs (maps, arrays, pointers, interfaces, embedded fields,
+`,string`, unknown tag options, nested non-slice structs, `[]int`/`[]float32`/
+`[]byte`, `,omitempty` on non-strings) are a clear error and a non-zero exit — no
+silent fallback.
+
+**Decision — the generator is the only place `reflect` is allowed.** It uses
+`go/parser`, `go/format` and `reflect` (struct-tag parsing only); constitution §VI
+permits reflection in the build-time generator, which is never imported by the
+runtime path. The generated code and the fixture import only
+`internal/{encode,decode,bind}`.
+
+**Decision — all scalar decodes go through `bind.IfNotNull`.** The reference's
+`id` member is the template: a JSON null leaves a pre-populated scalar unchanged
+(encoding/json v1 null-vs-zero), uniformly for every scalar.
+
+**Decision — the fixture lives under `cmd/`, not `internal/`.** The committed
+fixture package `cmd/qi-json2-gen/example` (a `Model` with scalars, `[]string`,
+`[]Item` and one `,omitempty` string, plus the nested `Item`) proves the generated
+accessors compile, satisfy the compile-time-enforced interfaces and round-trip. It
+is deliberately kept out of the shipped library tree (`internal/`).
+
+**Decision — the legacy generator is replaced.** `cmd/codegen`, which targeted the
+superseded T003 reflection encoder removed by T017, is deleted; the `Makefile`
+`generate` target is repointed to `cmd/qi-json2-gen`; the forbidden-imports
+allowlist drops `cmd/codegen/main.go` and adds `cmd/qi-json2-gen/main.go`. The
+guard's scan now also covers untracked files (and skips a tracked file deleted
+from the working tree) so a new file is guarded before it is committed; this is a
+no-op in CI.
+
+**Verification.** `make verify` passes (`0 issues`); `go build ./...` passes;
+`make generate` is idempotent (hash-identical before/after); the golden test
+asserts generation equals the committed fixture byte-for-byte;
+`scripts/check-forbidden-imports.sh` is green; `go test ./cmd/... ./internal/bind/...`
+passes; `make bench` passes with no regression vs `encoding/json`.
+
+**Note for T017.** Residual `cmd/codegen` mentions remain in the root `doc.go` and
+in `internal/json/encode_gen.go`/`encode_generated.go`; all are part of the
+superseded T003 stack that T017 deletes/rewrites (`doc.go` still describes the
+pre-pivot reflection architecture). The generator hard-codes the module's
+`internal/...` import paths; T017's facade may generalize that.
