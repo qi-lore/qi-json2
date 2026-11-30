@@ -1,16 +1,20 @@
 # CI for qi-json2.
 #
-# Three jobs:
-#   - verify          runs the mandatory verification order (test -> gofmt ->
-#                     vet -> golangci-lint) via `make verify`.
-#   - commit-message  enforces Conventional Commits with a non-empty body on the
-#                     pull request's own commits (qi-git-policy).
-#   - branch-flow     enforces the two-branch integration model: only a
-#                     `dev` -> `main` pull request may target `main`, and `main`
-#                     may never target `dev` (qi-git-policy).
+# Four jobs:
+#   - verify             runs the mandatory verification order (test -> gofmt ->
+#                        vet -> golangci-lint) via `make verify`.
+#   - forbidden-imports  enforces the import boundary of the constitution: no
+#                        encoding/json in the shipped module (V) and no
+#                        reflect/unsafe in the runtime (VI), outside a shrinking
+#                        transitional allowlist (scripts/check-forbidden-imports.sh).
+#   - commit-message     enforces Conventional Commits with a non-empty body on
+#                        the pull request's own commits (qi-git-policy).
+#   - branch-flow        enforces the two-branch integration model: only a
+#                        `dev` -> `main` pull request may target `main`, and
+#                        `main` may never target `dev` (qi-git-policy).
 #
 # Intended as required status checks on `main` and `dev` once branch protection
-# is enabled: verify, commit-message, branch-flow.
+# is enabled: verify, forbidden-imports, commit-message, branch-flow.
 #
 # The Go version is pinned to 1.27.x on purpose: the root Makefile exports
 # GOEXPERIMENT=nojsonv2 (the v1 `encoding/json` contract), which requires a
@@ -56,6 +60,16 @@ jobs:
 
       - name: make verify (test, gofmt, vet, golangci-lint)
         run: make verify
+
+  forbidden-imports:
+    name: forbidden-imports
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Enforce the import boundary (constitution V, VI)
+        run: ./scripts/check-forbidden-imports.sh
 
   commit-message:
     name: commit-message
