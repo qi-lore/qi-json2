@@ -257,3 +257,32 @@ T002 ─┬─ T003 ─┬─ T005 ─┐
    v1 semantics.
 
 List of tasks: T002, T003, T004, T005, T006, T007, T008, T009.
+
+## 2026-11-30 — T002 executed: frozen public API surface (reduced core)
+
+**Task.** T002 — core public API surface & package layout. Branch
+`feature/t002-public-api-surface` (from `dev`).
+
+**Decision — surface scope.** The exposed API is an `encoding/json`-compatible
+*core*, deliberately **not** an entity-for-entity duplicate of the standard
+library. Frozen surface: `Marshal`, `MarshalIndent`, `Unmarshal`, `Valid`; the
+interfaces `Marshaler`, `Unmarshaler`, `TextMarshaler`, `TextUnmarshaler`;
+`Encoder` (`NewEncoder`/`Encode`/`SetIndent`) and `Decoder`
+(`NewDecoder`/`Decode`); `RawMessage` and `Number`; and the error types
+`MarshalerError`, `UnmarshalTypeError`, `SyntaxError`, `InvalidUnmarshalError`.
+Omitted on purpose (not stubbed): the token API (`Token`/`Delim` and the
+secondary `Decoder`/`Encoder` methods) and the reformat helpers
+`Compact`/`Indent`/`HTMLEscape`; they are added only if a concrete need arises.
+
+**Decision — implementation.** T002 is a compilable skeleton: the exported
+symbols exist with stub bodies (zero value plus an unexported sentinel error),
+and `api_test.go` pins the surface with compile-time shape assertions only (no
+behavioural tests). No `encoding/json` import anywhere, production or test.
+
+**Open item.** The error-type `Type` fields are declared `any` (reflection
+avoided on request); exact standard-library parity for those fields later means
+`reflect.Type` — reconcile before T004.
+
+**Verification.** `go build ./...`, `gofmt -l`, `go vet`, and
+`golangci-lint run` (v2.15.0; the v1.64.8 on `PATH` cannot decode go1.27 export
+data) all pass; the `encoding/json` grep is empty.
