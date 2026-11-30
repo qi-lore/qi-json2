@@ -38,6 +38,7 @@ identifier.
 
 ### General
 
+- [X] T020 - Add the CI workflow (verify, commit-message, branch-flow)
 - [X] T011 - Amend the constitution, record the architecture pivot, and reset the task registry
 - [X] T001 - Deep research of the inner construction of `encoding/json` and `mailru/easyjson`
 
