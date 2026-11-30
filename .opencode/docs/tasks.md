@@ -25,7 +25,6 @@ identifier.
 
 ### General
 
-- [ ] T016 - Implement the build-time code generator `cmd/qi-json2-gen`
 - [ ] T017 - Implement the facade (`Marshal`/`Unmarshal`/`MarshalIndent`/`Encoder`/`Decoder`) plus streaming and indent; switch the entry points to the typed API and delete the legacy reflection encoder (`internal/json/encode_core.go`, `encode_fields.go`, `encode_gen.go`, `encode_generated.go`) and the `encoding/json`-importing tests (`internal/json/encode_gen_test.go`, root `encode_test.go`), completing §V/§VI compliance
 - [ ] T018 - Allocation reduction pass
 - [ ] T019 - Performance parity gate vs `encoding/json` and `mailru/easyjson` with a benchmark report
@@ -34,6 +33,7 @@ identifier.
 
 ### General
 
+- [X] T016 - Implement the build-time code generator `cmd/qi-json2-gen`
 - [X] T015 - Implement the struct binding layer (compile-time accessor closures)
 - [X] T014 - Implement the reflection-free decoder core (`Reader` + `Unmarshaler` + native types) with benchmarks
 - [X] T013 - Implement the reflection-free encoder core (`Writer` + `Marshaler` + native types) with benchmarks vs `encoding/json` and `mailru/easyjson`
