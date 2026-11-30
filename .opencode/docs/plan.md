@@ -564,3 +564,52 @@ import fails it (exit 1); a stale allowlist entry fails it (exit 1); the `doc.go
 comment that merely mentions `encoding/json` does not false-positive; the
 workflow YAML parses with jobs `verify, forbidden-imports, commit-message,
 branch-flow`.
+
+## 2026-11-30 — T013 executed: reflection-free encoder core
+
+**Task & branch.** T013 — reflection-free encoder core (`Writer` + `Marshaler` +
+native types). Branch `feature/t013-reflection-free-encoder-core` (from `dev`).
+
+**What shipped.** New shipped package `internal/encode` (package `encode`), the
+reflection-free successor to the superseded T003 reflection encoder:
+
+- `writer.go` — the append-oriented `Writer`: the native-type write paths
+  (`WriteNull`, `WriteBool`, `WriteInt`, `WriteUint`, `WriteFloat32`/`WriteFloat64`,
+  `WriteString`, `WriteBytes`), container framing (`BeginObject`/`EndObject`/
+  `BeginArray`/`EndArray`/`Key`) with automatic comma and key separation, a sticky
+  error, and v1 float `'f'`/`'e'` cutoffs.
+- `escape.go` — `appendQuoted`: encoding/json-matching string escaping
+  (`safeSet`/`htmlSafeSet`, short escapes, `\u00XX` control bytes, U+2028/U+2029,
+  invalid-UTF-8 → `\ufffd`).
+- `marshal.go` — the `Marshaler` interface and `Marshal(v Marshaler) ([]byte, error)`
+  over a `sync.Pool` of Writers; a fresh copy is returned.
+- `doc.go` — package doc.
+
+The T013 gate lives in the nested, non-shipped `bench/` module: hand-written
+reflect-free `EncodeJSON` accessors (`bench/native.go`, the shape T016 will
+generate), benchmarks against `encoding/json` and `mailru/easyjson` with
+`b.ReportAllocs()`, and `TestNativeCodecsAgree` asserting byte-identical output
+across all three codecs.
+
+**Decision — the `Marshaler` method is `EncodeJSON(*Writer) error`, not
+`MarshalJSON`.** `go vet`'s `stdmethods` check rejects a `MarshalJSON` whose
+signature is not `MarshalJSON() ([]byte, error)`, and `make verify` must pass. The
+pivot froze the interface name (`Marshaler`), not the method name; `EncodeJSON`
+also pairs with the forthcoming `DecodeJSON` (T014). The interface is
+compile-time enforced, so no reflection is involved.
+
+**Scope.** Native-type encoding plus container framing only. Struct binding
+(T015), the generator (T016), and the facade wiring (T017) — plus maps, cycle
+detection, `,string`, indent and streaming — are out of scope. The legacy
+`internal/json` reflection encoder and its `encoding/json`-importing tests remain
+in place; their removal belongs to T017. `internal/encode` is not yet imported by
+the shipped facade — only by the bench module — until T017.
+
+**Verification.** `make verify` passes (`0 issues`); `internal/encode` is at 100.0%
+statement coverage and is `-race` clean; no `reflect`/`unsafe`/`encoding/json`
+import in the new source (`scripts/check-forbidden-imports.sh` green);
+`go list -deps ./internal/encode` shows no `reflect` and no `encoding/json` (the
+`unsafe` entry matches the pre-existing `internal/scanner` baseline). `make bench`
+passes: on the covered cases qi-json2 is faster than `encoding/json` (Message 606
+vs 678 ns/op; Small 77 vs 107 ns/op) and on par with `easyjson` (Message 599,
+Small 81) with fewer allocations (1 vs 5/2).
