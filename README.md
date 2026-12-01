@@ -3,7 +3,7 @@
 [![CI](https://github.com/qi-lore/qi-json2/actions/workflows/ci.yml/badge.svg)](https://github.com/qi-lore/qi-json2/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/qi-lore/qi-json2.svg)](https://pkg.go.dev/github.com/qi-lore/qi-json2)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/qi-lore/qi-json2)](go.mod)
-[![Coverage](https://img.shields.io/badge/coverage-81.6%25-green)](https://github.com/qi-lore/qi-json2/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-97.0%25-green)](https://github.com/qi-lore/qi-json2/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/qi-lore/qi-json2)](LICENSE)
 
 A zero-dependency JSON library for Go with an `encoding/json`-compatible API.
