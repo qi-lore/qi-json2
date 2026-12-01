@@ -1051,7 +1051,7 @@ Commits and the branch model still apply.
 TDD loop, the benchmark gate, the `dev`-targeted Conventional-Branch model,
 Conventional Commits with a full body, and the PR format); the two GitHub YAML
 issue forms `.github/ISSUE_TEMPLATE/bug_report.yml` and `feature_request.yml`;
-`.github/ISSUE_TEMPLATE/config.yml` (`blank_issues_enabled: true`); and
+`.github/ISSUE_TEMPLATE/config.yml` (`blank_issues_enabled: false`); and
 `.github/pull_request_template.md` (problem / solution / verification /
 checklist).
 
