@@ -1,0 +1,85 @@
+name: Bug report
+description: Report a reproducible problem with qi-json2
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug report. Please search the
+        existing issues first, and include a minimal reproduction below.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+      placeholder: Describe what you observed.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+      placeholder: Describe what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction-steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact steps that trigger the bug.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: code-sample
+    attributes:
+      label: Minimal code sample
+      description: >
+        A small, self-contained Go program that reproduces the problem. See
+        https://stackoverflow.com/help/minimal-reproducible-example.
+      render: go
+      placeholder: |
+        package main
+
+        func main() {
+            // ...
+        }
+    validations:
+      required: true
+
+  - type: input
+    id: qi-json2-version
+    attributes:
+      label: qi-json2 version
+      description: >
+        The version you are using. Run
+        `go list -m github.com/qi-lore/qi-json2` to find it.
+      placeholder: v0.1.1
+    validations:
+      required: true
+
+  - type: input
+    id: go-version
+    attributes:
+      label: Go version
+      description: The output of `go version`.
+      placeholder: go1.24.0
+    validations:
+      required: true
+
+  - type: input
+    id: os-arch
+    attributes:
+      label: OS and architecture
+      description: The output of `go env GOOS GOARCH`.
+      placeholder: linux amd64
+    validations:
+      required: true

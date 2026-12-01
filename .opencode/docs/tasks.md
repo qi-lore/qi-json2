@@ -29,6 +29,7 @@ identifier.
 
 ### General
 
+- [X] T024 - Add GitHub community health files: Code of Conduct (Contributor Covenant v2.1), Contributing guide, issue templates, and a pull request template
 - [X] T023 - Increase test coverage to above 96%
 - [X] T022 - Rewrite README.md
 - [X] T019 - Performance parity gate vs `encoding/json` and `mailru/easyjson` with a benchmark report

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-01
+
+### Added
+
+- GitHub community health files: `CODE_OF_CONDUCT.md` (Contributor Covenant
+  v2.1), `CONTRIBUTING.md`, YAML issue forms for bug reports and feature
+  requests under `.github/ISSUE_TEMPLATE/`, and a pull request template
+  (`.github/pull_request_template.md`). Documentation-only; no runtime change.
+- `AGENTS.md` records the workflow rule that every completed task is marked done
+  in `.opencode/docs/tasks.md` and logged in `.opencode/docs/plan.md` before its
+  pull request is opened.
+
 ## [0.1.1] - 2026-12-01
 
 ### Added
@@ -43,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comparable to `mailru/easyjson`, with decode allocations at or below
   `encoding/json`.
 
-[Unreleased]: https://github.com/qi-lore/qi-json2/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/qi-lore/qi-json2/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/qi-lore/qi-json2/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/qi-lore/qi-json2/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/qi-lore/qi-json2/releases/tag/v0.1.0
