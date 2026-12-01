@@ -800,3 +800,21 @@ in `internal/json/encode_gen.go`/`encode_generated.go`; all are part of the
 superseded T003 stack that T017 deletes/rewrites (`doc.go` still describes the
 pre-pivot reflection architecture). The generator hard-codes the module's
 `internal/...` import paths; T017's facade may generalize that.
+
+## 2026-12-01 — T017 executed: facade, streaming, indent, and the typed-API switch
+
+**Task & branch.** T017 — implement the facade (`Marshal`/`Unmarshal`/`MarshalIndent`/`Encoder`/`Decoder`) plus streaming and indent; switch the entry points to the typed API and delete the legacy reflection encoder. Branch `feature/t017-facade-streaming-indent` (from `dev`).
+
+**What shipped.** The public facade is now the pivot's compile-time-enforced, reflection-free API. `internal/json` was rewritten to delegate to the cores, and the root `json.go` is pure aliases plus one-line wrappers; there are no `any` entry points.
+
+- Entry points: `Marshal(v Marshaler) ([]byte, error)`, `Unmarshal(data []byte, v Unmarshaler) error`, `MarshalIndent(v Marshaler, prefix, indent string) ([]byte, error)`, `Valid(data []byte) bool`; streaming `Encoder` (`NewEncoder`/`Encode`/`SetIndent`, newline-per-value) and `Decoder` (`NewDecoder`/`Decode`, buffering/refill, `io.EOF`); `RawMessage` and `Number`.
+- New primitives: `internal/encode` `Writer.WriteRaw`; `internal/decode` `Reader.ReadRaw` and `Reader.Offset`; `internal/json/indent.go` (`indentBytes`, a byte-for-byte reproduction of `encoding/json`'s `Indent`).
+- Error mapping (T014 deferred this to T017): `scanner.Error` → `*SyntaxError`, `*decode.TypeError` → `*UnmarshalTypeError`.
+- `MarshalerError` moved to `internal/encode` (so `Marshal` can wrap without an import cycle) and re-exported through `internal/json` as a type alias. `Marshal`/`MarshalIndent`/`Encoder.Encode` now wrap the `EncodeJSON` error in a `*MarshalerError` (no double-wrap; the core errors — a nil Marshaler, an incomplete write, a sticky Writer error — are not wrapped). The message omits the `for type X` clause, since the concrete type is unavailable without reflection. `RawMessage`/`Number` return plain errors so the wrapping prefix appears exactly once.
+- Deleted the legacy T003 reflection stack: `internal/json/{encode_core,encode_fields,encode_gen,encode_generated,encode_gen_test,encode_string,encode_compact}.go` and the root `encode_test.go`.
+- `scripts/check-forbidden-imports.sh` allowlist shrank to only `cmd/qi-json2-gen/main.go`.
+- `api_test.go` re-pinned to the typed surface; `facade_test.go` and `stream_test.go` added; the nested `bench/` module gained `facade_test.go` (MarshalIndent/round-trip/Encoder/Decoder parity and a `MarshalerError` wrapping parity check).
+
+**Decision — `TextMarshaler`/`TextUnmarshaler` dropped.** The pivot's frozen surface lists only `Marshaler`/`Unmarshaler`; the text interfaces are not part of it.
+
+**Verification.** `make verify` passes (`0 issues`); `go build ./...` OK; `scripts/check-forbidden-imports.sh` green; `make bench` passes with no regression vs `encoding/json` (Marshal Message 608 vs 680 ns/op; Small 76 vs 108 ns/op), comparable to easyjson. No `reflect`/`unsafe`/`encoding/json` in the shipped module.

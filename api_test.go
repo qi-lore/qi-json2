@@ -1,7 +1,11 @@
 // This file is the API-freeze test. It contains compile-time shape assertions
 // only: every exported symbol of package json is bound to a typed variable so
 // that any signature drift fails compilation. There are no behavioural tests
-// here; behavioural and parity tests land in later tasks.
+// here; behavioural and parity tests live in the other _test.go files and in the
+// nested bench module.
+//
+// The pinned surface is the compile-time-enforced, reflection-free API: the
+// entry points take the typed Marshaler/Unmarshaler interfaces, never any.
 
 package json_test
 
@@ -13,10 +17,10 @@ import (
 
 // Package-level function signatures.
 var (
-	_ func(any) ([]byte, error)                 = json.Marshal
-	_ func(any, string, string) ([]byte, error) = json.MarshalIndent
-	_ func([]byte, any) error                   = json.Unmarshal
-	_ func([]byte) bool                         = json.Valid
+	_ func(json.Marshaler) ([]byte, error)                 = json.Marshal
+	_ func(json.Marshaler, string, string) ([]byte, error) = json.MarshalIndent
+	_ func([]byte, json.Unmarshaler) error                 = json.Unmarshal
+	_ func([]byte) bool                                    = json.Valid
 )
 
 // Constructors.
@@ -27,18 +31,20 @@ var (
 
 // Encoder and Decoder method expressions.
 var (
-	_ func(*json.Encoder, any) error      = (*json.Encoder).Encode
-	_ func(*json.Encoder, string, string) = (*json.Encoder).SetIndent
-	_ func(*json.Decoder, any) error      = (*json.Decoder).Decode
+	_ func(*json.Encoder, json.Marshaler) error   = (*json.Encoder).Encode
+	_ func(*json.Encoder, string, string)         = (*json.Encoder).SetIndent
+	_ func(*json.Decoder, json.Unmarshaler) error = (*json.Decoder).Decode
 )
 
 // RawMessage and Number method expressions.
 var (
-	_ func(json.RawMessage) ([]byte, error) = json.RawMessage.MarshalJSON
-	_ func(*json.RawMessage, []byte) error  = (*json.RawMessage).UnmarshalJSON
-	_ func(json.Number) string              = json.Number.String
-	_ func(json.Number) (float64, error)    = json.Number.Float64
-	_ func(json.Number) (int64, error)      = json.Number.Int64
+	_ func(json.RawMessage, *json.Writer) error  = json.RawMessage.EncodeJSON
+	_ func(*json.RawMessage, *json.Reader) error = (*json.RawMessage).DecodeJSON
+	_ func(json.Number) string                   = json.Number.String
+	_ func(json.Number) (float64, error)         = json.Number.Float64
+	_ func(json.Number) (int64, error)           = json.Number.Int64
+	_ func(json.Number, *json.Writer) error      = json.Number.EncodeJSON
+	_ func(*json.Number, *json.Reader) error     = (*json.Number).DecodeJSON
 )
 
 // Exported error-type method expressions.
@@ -62,21 +68,20 @@ var (
 var (
 	_ json.Marshaler   = json.RawMessage(nil)
 	_ json.Unmarshaler = (*json.RawMessage)(nil)
+	_ json.Marshaler   = json.Number("")
+	_ json.Unmarshaler = (*json.Number)(nil)
 )
 
-// textMarshaler and textUnmarshaler exist only to pin the TextMarshaler and
-// TextUnmarshaler method sets at compile time.
-type textMarshaler struct{}
-
-func (textMarshaler) MarshalText() ([]byte, error) { return nil, nil }
-
-type textUnmarshaler struct{}
-
-func (*textUnmarshaler) UnmarshalText([]byte) error { return nil }
-
+// The Writer and Reader primitives the interfaces are built on.
 var (
-	_ json.TextMarshaler   = textMarshaler{}
-	_ json.TextUnmarshaler = (*textUnmarshaler)(nil)
+	_ func(*json.Writer, string) error   = (*json.Writer).WriteString
+	_ func(*json.Writer, int64) error    = (*json.Writer).WriteInt
+	_ func(*json.Writer) error           = (*json.Writer).BeginObject
+	_ func(*json.Writer) error           = (*json.Writer).EndObject
+	_ func(*json.Reader) (string, error) = (*json.Reader).ReadString
+	_ func(*json.Reader) (int64, error)  = (*json.Reader).ReadInt
+	_ func(*json.Reader) error           = (*json.Reader).BeginObject
+	_ func(*json.Reader) error           = (*json.Reader).EndObject
 )
 
 // Every exported error type implements error.

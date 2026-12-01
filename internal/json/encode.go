@@ -1,61 +1,42 @@
-// This file defines the marshal-side public surface: Marshal, MarshalIndent,
-// and the marshal-side interfaces. Bodies are skeletons.
-
+// encode.go defines the marshal-side public surface: the Writer and Marshaler
+// aliases and the Marshal and MarshalIndent entry points, all delegating to the
+// reflection-free encoder core in internal/encode.
 package json
 
-// Marshaler is the interface implemented by types that can marshal themselves
-// into valid JSON.
-type Marshaler interface {
-	MarshalJSON() ([]byte, error)
-}
+import "github.com/qi-lore/qi-json2/internal/encode"
 
-// TextMarshaler is the interface implemented by types that can marshal
-// themselves into a textual form. The json package marshals a value to JSON by
-// encoding the text returned by its MarshalText method.
-type TextMarshaler interface {
-	MarshalText() ([]byte, error)
-}
+// Writer is the append-oriented buffer a Marshaler writes its JSON to. It is an
+// alias of the encoder core's Writer, so a type that implements
+// EncodeJSON(*Writer) error satisfies Marshaler.
+type Writer = encode.Writer
 
-// TextUnmarshaler is the interface implemented by types that can unmarshal a
-// textual representation of themselves.
-type TextUnmarshaler interface {
-	UnmarshalText([]byte) error
-}
+// Marshaler is implemented by a type that encodes itself as JSON by writing to a
+// Writer. EncodeJSON must write exactly one JSON value to w. The compiler — not
+// reflection — decides how a value is encoded, so the entry points accept only
+// types that implement this interface.
+type Marshaler = encode.Marshaler
 
-// Marshal returns the JSON encoding of v.
+// Marshal encodes v as JSON and returns the result. v's own EncodeJSON method
+// writes the value to a Writer, so the compiler — not reflection — decides how v
+// is encoded. Use the build-time generator (cmd/qi-json2-gen) or hand-written
+// code to supply that method.
 //
-// Marshal traverses the value v recursively. If an encountered value implements
-// Marshaler and is not a nil pointer, Marshal calls MarshalJSON to produce JSON.
-// If no MarshalJSON method is present but the value implements TextMarshaler,
-// Marshal calls MarshalText and encodes the result as a JSON string.
-//
-// Otherwise Marshal uses the encoding/json default encodings: booleans, numbers,
-// strings (HTML-escaped so the output is safe inside a <script> element), arrays
-// and slices as JSON arrays (except []byte, which is base64-encoded), structs as
-// JSON objects, maps with sorted keys, pointers as the pointed-to value, and
-// interfaces as the contained value. The nil value encodes as null.
-//
-// Channel, complex and function values cannot be encoded and cause Marshal to
-// return an error; NaN and infinite floats do likewise. Cyclic values are not
-// supported and cause an error.
-func Marshal(v any) ([]byte, error) {
-	e := newEncodeState()
-	defer encodeStatePool.Put(e)
-
-	if err := e.marshal(v, encOpts{escapeHTML: true}); err != nil {
-		return nil, err
-	}
-	out := make([]byte, len(e.buf))
-	copy(out, e.buf)
-	return out, nil
+// The returned slice is freshly allocated and owned by the caller. A nil
+// Marshaler, or a Marshaler that does not write exactly one complete JSON value,
+// is reported as an error. An error returned by EncodeJSON is wrapped in a
+// *MarshalerError, matching encoding/json, so errors.As matches it and Unwrap
+// chains to the original error. Marshal is safe for concurrent use.
+func Marshal(v Marshaler) ([]byte, error) {
+	return encode.Marshal(v)
 }
 
 // MarshalIndent is like Marshal but applies indentation to format the output.
-// Each JSON element in the output begins on a new line, beginning with prefix,
-// followed by one or more copies of indent according to the indentation
-// nesting.
-//
-// skeleton; implemented in T003/T006.
-func MarshalIndent(v any, prefix, indent string) ([]byte, error) {
-	return nil, errNotImplemented
+// Each JSON element begins on a new line, beginning with prefix, followed by one
+// or more copies of indent according to the nesting depth.
+func MarshalIndent(v Marshaler, prefix, indent string) ([]byte, error) {
+	b, err := encode.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	return indentBytes(b, prefix, indent), nil
 }
