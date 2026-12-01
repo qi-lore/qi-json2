@@ -41,5 +41,8 @@ and is a known dead end. It has already been hit more than once.
 - One task per iteration; report and stop.
 - Documentation and plans belong to Keeper; executors do not edit
   `README.md`, `AGENTS.md`, `.opencode/docs/**`, or `.opencode/plan/**`.
+- Every completed task is recorded in its own pull request: mark it done in
+  `.opencode/docs/tasks.md` and add the plan entry to `.opencode/docs/plan.md`
+  before the PR is opened.
 - Git: feature branches off `dev`, target `dev`; Conventional Commits with a full
   body; the agent never merges; PRs are opened without labels.

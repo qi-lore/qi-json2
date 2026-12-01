@@ -1006,6 +1006,7 @@ that raised whole-module statement coverage from 89.9% to 97.0%, and an empty
 **Note.** Committing on `dev`, opening the `dev` → `main` pull request, and
 tagging the merge commit belong to the TeamLead's release flow; the merge itself
 is the user's.
+
 ## 2026-12-01 — T024 planned: GitHub community health files
 
 **Task & branch.** T024 — add the GitHub community health files. Branch
@@ -1036,3 +1037,37 @@ GitHub YAML issue forms (the current recommended template format) for the issue
 templates; a single Markdown file for the pull request template. Docs-only task:
 no Go code changes, so `make verify` semantics are unaffected, but Conventional
 Commits and the branch model still apply.
+
+## 2026-12-01 — T024 executed: GitHub community health files
+
+**Task & branch.** T024 — add the GitHub community health files. Branch
+`chore/t024-community-health-files` (from `dev`), commit `95e5c11`
+(`docs(community): add the GitHub community health files`); PR #18
+(`chore/t024-community-health-files` → `dev`).
+
+**What shipped.** Six documentation files, none on the Go build path:
+`CODE_OF_CONDUCT.md` (Contributor Covenant v2.1, enforcement contact
+`qi.lore.dev@gmail.com`); `CONTRIBUTING.md` (the `make` targets, the mandatory
+TDD loop, the benchmark gate, the `dev`-targeted Conventional-Branch model,
+Conventional Commits with a full body, and the PR format); the two GitHub YAML
+issue forms `.github/ISSUE_TEMPLATE/bug_report.yml` and `feature_request.yml`;
+`.github/ISSUE_TEMPLATE/config.yml` (`blank_issues_enabled: true`); and
+`.github/pull_request_template.md` (problem / solution / verification /
+checklist).
+
+**Review rework (first cut rejected).** TeamLead review found and fixed two
+defects before acceptance: an `id` on the `type: markdown` element of both issue
+forms, which GitHub's form schema forbids (an `id` is valid "except when `type`
+is set to `markdown`"); and unrelated boilerplate in `CONTRIBUTING.md` (a
+Qdrant / inference-server / Telegram sentence) replaced with a hermetic-suite
+statement.
+
+**Verification.** `make verify` passes (`0 issues`); the three YAML files parse
+and the issue forms satisfy the form schema (no `id` on `markdown` elements,
+unique field ids); `git status --porcelain` shows only the six new files and no
+tracked file is modified. Documentation-only: no Go code, no `make verify`
+semantics change.
+
+**Standing rule.** Every completed task is recorded in its own pull request: the
+task is marked done in `.opencode/docs/tasks.md` and the plan entry is added to
+this file **before** the PR is opened (see `AGENTS.md` → Workflow).
