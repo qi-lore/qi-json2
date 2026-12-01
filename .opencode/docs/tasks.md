@@ -25,6 +25,8 @@ identifier.
 
 ### General
 
+- [ ] T024 - Add GitHub community health files: Code of Conduct (Contributor Covenant v2.1), Contributing guide, issue templates, and a pull request template
+
 ## Completed
 
 ### General

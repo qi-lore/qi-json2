@@ -946,3 +946,34 @@ release tag; left unchanged.
 
 **Note.** Documentation-only; no code touched. Committing, tagging and pushing
 belong to the TeamLead's release flow.
+
+## 2026-12-01 — T024 planned: GitHub community health files
+
+**Task & branch.** T024 — add the GitHub community health files. Branch
+`chore/t024-community-health-files` (from `dev`).
+
+**Why.** The repository's GitHub community profile
+(https://github.com/qi-lore/qi-json2/community) lists none of the standard
+health files: there is no code of conduct, no contributing guide, no issue
+template and no pull request template (only `.github/workflows/ci.yml` exists).
+Adding them raises the community profile and gives contributors a clear process.
+
+**Deliverables (one task).**
+
+- `CODE_OF_CONDUCT.md` — the Contributor Covenant v2.1 (GitHub's standard,
+  recognized text); the enforcement contact is `qi.lore.dev@gmail.com`.
+- `CONTRIBUTING.md` — the development workflow: the `make` targets
+  (`make verify` = test → fmt-check → vet → lint, `make test`, `make bench`),
+  the mandatory TDD loop, Conventional Commits with a full body, the
+  Conventional-Branch model (feature branches off `dev`, targeting `dev`), and
+  the PR format (constitution Principle IX).
+- `.github/ISSUE_TEMPLATE/` — a bug report and a feature request as GitHub
+  **YAML issue forms**, plus a `config.yml` (blank-issue/link behaviour).
+- `.github/pull_request_template.md` — the PR checklist mirroring the git
+  policy (problem statement, solution summary, verification, no labels).
+
+**Decisions / defaults.** Contributor Covenant v2.1 for the code of conduct;
+GitHub YAML issue forms (the current recommended template format) for the issue
+templates; a single Markdown file for the pull request template. Docs-only task:
+no Go code changes, so `make verify` semantics are unaffected, but Conventional
+Commits and the branch model still apply.
