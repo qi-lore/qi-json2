@@ -129,8 +129,24 @@ type Tokenizer struct {
 // aliases data. A Tokenizer is not safe for concurrent use.
 func NewTokenizer(data []byte) *Tokenizer {
 	t := &Tokenizer{}
-	t.state.v.data = data
+	t.Reset(data)
 	return t
+}
+
+// Reset points the Tokenizer at data and clears the per-document state so it can
+// read a fresh document, keeping the inline frame array and any overflow
+// capacity. Reusing a Tokenizer through Reset lets a caller avoid reallocating
+// its nesting stack, so Reset is the in-place counterpart of NewTokenizer.
+func (t *Tokenizer) Reset(data []byte) {
+	st := &t.state
+	st.v.data = data
+	st.v.failure = nil
+	st.i = 0
+	st.depth = 0
+	st.read = false
+	st.peekKind = 0
+	st.peekI = 0
+	st.peekOK = false
 }
 
 // Peek returns the kind of the next value token without consuming it. At the

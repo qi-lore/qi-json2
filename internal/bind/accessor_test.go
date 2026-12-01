@@ -75,7 +75,7 @@ func (it *item) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "sku":
 			it.SKU, err = r.ReadString()
 		case "qty":
@@ -163,7 +163,7 @@ func (m *record) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "id":
 			err = IfNotNull(r, func(r *decode.Reader) error {
 				var readErr error
@@ -184,7 +184,7 @@ func (m *record) DecodeJSON(r *decode.Reader) error {
 					if null {
 						m.Items = nil
 					} else {
-						m.Items = []item{}
+						m.Items = make([]item, 0, sliceInitCap)
 					}
 				},
 				func() decode.Unmarshaler {

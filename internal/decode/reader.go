@@ -72,12 +72,13 @@ func NewReader(data []byte) *Reader {
 }
 
 // Reset points the Reader at data and clears the container state and the sticky
-// error so it can read a fresh document. It keeps the allocated frame stack.
+// error so it can read a fresh document. It keeps the allocated frame stack and
+// the tokenizer's nesting stack.
 func (r *Reader) Reset(data []byte) {
 	r.err = nil
 	r.stack = r.stack[:0]
 	r.root = false
-	r.tok = *scanner.NewTokenizer(data)
+	r.tok.Reset(data)
 }
 
 // Err returns the first error the Reader hit, or nil. The error is sticky: once
@@ -363,22 +364,28 @@ func (r *Reader) EndArray() error {
 
 // Key reads the next object member name. It must be called inside an object,
 // immediately before the member's value, and its escapes are decoded.
-func (r *Reader) Key() (string, error) {
+//
+// The returned slice aliases the Reader's input and is valid only until the next
+// call to the Reader: do not modify it, and copy it to retain it. A key that
+// contains no escape sequence and no invalid UTF-8 is returned as a sub-slice of
+// the input, so dispatching on it with switch string(key) allocates nothing;
+// only a key that needs unescaping allocates.
+func (r *Reader) Key() ([]byte, error) {
 	if r.err != nil {
-		return "", r.err
+		return nil, r.err
 	}
 	if len(r.stack) == 0 || !r.stack[len(r.stack)-1].object {
-		return "", r.fail(errKeyOutsideObject)
+		return nil, r.fail(errKeyOutsideObject)
 	}
 	if r.stack[len(r.stack)-1].keyed {
-		return "", r.fail(errKeyWithoutValue)
+		return nil, r.fail(errKeyWithoutValue)
 	}
 	raw, err := r.tok.ReadString()
 	if err != nil {
-		return "", r.fail(err)
+		return nil, r.fail(err)
 	}
 	r.stack[len(r.stack)-1].keyed = true
-	return unquote(raw), nil
+	return unquoteBytes(raw), nil
 }
 
 // More reports whether the current object or array has another member or element

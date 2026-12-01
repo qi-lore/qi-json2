@@ -77,7 +77,7 @@ func (x *Model) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "id":
 			err = bind.IfNotNull(r, func(r *decode.Reader) error {
 				var readErr error
@@ -110,7 +110,7 @@ func (x *Model) DecodeJSON(r *decode.Reader) error {
 					if null {
 						x.Items = nil
 					} else {
-						x.Items = []Item{}
+						x.Items = make([]Item, 0, 4)
 					}
 				},
 				func() decode.Unmarshaler {

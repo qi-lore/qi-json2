@@ -68,7 +68,7 @@ func (it *bindItem) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "sku":
 			it.SKU, err = r.ReadString()
 		case "qty":
@@ -165,7 +165,7 @@ func (m *bindMessage) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "id":
 			m.ID, err = r.ReadInt()
 		case "name":
@@ -184,7 +184,7 @@ func (m *bindMessage) DecodeJSON(r *decode.Reader) error {
 					if null {
 						m.Items = nil
 					} else {
-						m.Items = []Item{}
+						m.Items = make([]Item, 0, sliceInitCap)
 					}
 				},
 				func() decode.Unmarshaler {
@@ -247,7 +247,7 @@ func (s *bindSmall) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "a":
 			var n int64
 			n, err = r.ReadInt()

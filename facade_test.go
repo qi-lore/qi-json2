@@ -56,7 +56,7 @@ func (p *point) DecodeJSON(r *json.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "x":
 			p.X, err = r.ReadInt()
 		case "y":

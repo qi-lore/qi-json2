@@ -5,18 +5,30 @@ package decode
 
 import "unicode/utf8"
 
-// unquote returns the decoded value of raw, the bytes between the quotes of a
-// JSON string as returned by the tokenizer. It decodes the two-character escapes
-// and the \uXXXX escapes, combines surrogate pairs, replaces a lone or unpaired
-// surrogate with U+FFFD, and replaces invalid UTF-8 with U+FFFD, as
+// unquote returns the decoded value of raw as a string. It is the string-valued
+// wrapper over unquoteBytes; the conversion copies, so a decoded string never
+// aliases the Reader's input.
+func unquote(raw []byte) string {
+	return string(unquoteBytes(raw))
+}
+
+// unquoteBytes returns the decoded value of raw, the bytes between the quotes of
+// a JSON string as returned by the tokenizer. It decodes the two-character
+// escapes and the \uXXXX escapes, combines surrogate pairs, replaces a lone or
+// unpaired surrogate with U+FFFD, and replaces invalid UTF-8 with U+FFFD, as
 // encoding/json does. raw is not modified.
+//
+// When raw holds neither a backslash nor invalid UTF-8 it is returned unchanged,
+// so the result aliases raw and the call allocates nothing; this is the common
+// case for object keys, which lets Key() return a key with no allocation.
+// Otherwise a fresh, exactly sized slice is returned.
 //
 // The scanner has already validated the escape syntax and rejected raw control
 // bytes and unescaped quotes, so raw contains only well-formed escapes; the
 // defensive branches below still handle malformed input without panicking.
-func unquote(raw []byte) string {
+func unquoteBytes(raw []byte) []byte {
 	// Fast path: a string with no backslash and only well-formed UTF-8 needs no
-	// rebuilding; a single conversion copies it into a fresh string.
+	// rebuilding, so raw is returned as-is.
 	i := 0
 	for i < len(raw) {
 		c := raw[i]
@@ -34,9 +46,9 @@ func unquote(raw []byte) string {
 		i += size
 	}
 	if i == len(raw) {
-		return string(raw)
+		return raw
 	}
-	return string(unescape(raw, i))
+	return unescape(raw, i)
 }
 
 // unescape rebuilds raw[0:i] plus the remainder with every escape decoded. The

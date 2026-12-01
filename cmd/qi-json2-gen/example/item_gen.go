@@ -51,7 +51,7 @@ func (x *Item) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "sku":
 			err = bind.IfNotNull(r, func(r *decode.Reader) error {
 				var readErr error
