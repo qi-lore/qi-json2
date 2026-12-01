@@ -31,6 +31,7 @@ identifier.
 
 ### General
 
+- [X] T023 - Increase test coverage to above 96%
 - [X] T022 - Rewrite README.md
 - [X] T019 - Performance parity gate vs `encoding/json` and `mailru/easyjson` with a benchmark report
 - [X] T018 - Reduce the decode path's allocations to at or below `encoding/json` (v1): allocation-free object-key dispatch (`Reader.Key` returns `[]byte`, the binding dispatches with `switch string(key)`), pooled `Reader`/`Tokenizer` state (`Tokenizer.Reset`), and slice preallocation in the `bind` helpers and the generated accessors
