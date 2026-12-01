@@ -25,6 +25,8 @@ identifier.
 
 ### General
 
+- [ ] T022 - Rewrite README.md
+
 ## Completed
 
 ### General
