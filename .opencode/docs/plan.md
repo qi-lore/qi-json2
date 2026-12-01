@@ -1087,3 +1087,21 @@ and an empty `[Unreleased]` reopened above it; the compare links now read
 **Note.** Committing on `dev`, opening the `dev` → `main` pull request, and
 tagging the merge commit belong to the TeamLead's release flow; the merge itself
 is the user's.
+
+## 2026-12-01 — Release v0.1.3 preparation
+
+**What.** Fourth release, tag `v0.1.3`, dated 2026-12-01. Patch release: the
+only change integrated into `dev` since `v0.1.2` is the README tagline wording
+fix (PR #20, `chore/readme-wording`): "A zero-dependency JSON library **for** Go"
+→ "…**on** Go". Documentation-only; no code touched. `CHANGELOG.md`'s
+`[Unreleased]` was promoted to `[0.1.3] - 2026-12-01` with a `### Changed` entry
+and an empty `[Unreleased]` reopened above it; the compare links now read
+`v0.1.3...HEAD` with a new `[0.1.3]` link. `README.md` `## Version` reads
+`v0.1.3`. No task-registry change (the fix was a direct documentation edit, not a
+registered task).
+
+**Consistency.** Documentation-only; no code touched; `make verify` unaffected.
+
+**Note.** Committing on `dev`, opening the `dev` → `main` pull request, and
+tagging the merge commit belong to the TeamLead's release flow; the merge itself
+is the user's.
