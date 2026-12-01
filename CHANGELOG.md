@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-01
+
+### Added
+
+- Reflection-free, compile-time-enforced API: the `Marshaler`/`Unmarshaler`
+  interfaces (`EncodeJSON`/`DecodeJSON`), with no `any` entry points.
+- Public facade: `Marshal`, `Unmarshal`, `MarshalIndent`, `Valid`; streaming
+  `Encoder`/`Decoder`; `RawMessage` and `Number`.
+- Reflection-free syntax layer (`internal/scanner`): single-pass `Valid` and a
+  pull tokenizer.
+- Reflection-free encoder core (`internal/encode`) and decoder core
+  (`internal/decode`).
+- Struct binding helper layer (`internal/bind`) and the build-time code
+  generator `cmd/qi-json2-gen`.
+- A non-shipped comparative benchmark harness (`bench/`) against
+  `encoding/json` and `mailru/easyjson`, with a performance-parity gate
+  (`bench/parity_test.go`) and a committed report (`docs/benchmarks.md`).
+- CI workflows (verify, forbidden-imports, commit-message, branch-flow) and the
+  forbidden-imports guard.
+- `README.md`, the Apache-2.0 `LICENSE`, and the project documentation.
+
+### Changed
+
+- Performance: faster than `encoding/json` on every benchmarked case,
+  comparable to `mailru/easyjson`, with decode allocations at or below
+  `encoding/json`.
+
+[Unreleased]: https://github.com/qi-lore/qi-json2/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/qi-lore/qi-json2/releases/tag/v0.1.0

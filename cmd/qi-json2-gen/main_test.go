@@ -1,0 +1,165 @@
+// main_test.go is the unit test of the build-time generator: the golden output
+// for the committed fixture, tag handling, the unsupported-type errors, the
+// gofmt-clean invariant and idempotence. It never imports encoding/json and uses
+// reflect only through the generator under test (constitution V, VI).
+package main
+
+import (
+	"bytes"
+	"go/format"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// fixtureDir is the committed fixture package that proves the generated
+// accessors compile and round-trip.
+const fixtureDir = "example"
+
+// TestGenerateGolden checks the generator against the committed fixture: the
+// output for the fixture source must equal the committed generated file byte for
+// byte, so `make generate` is idempotent.
+func TestGenerateGolden(t *testing.T) {
+	for _, tc := range []struct {
+		typeName string
+		out      string
+	}{
+		{"Model", "model_gen.go"},
+		{"Item", "item_gen.go"},
+	} {
+		t.Run(tc.typeName, func(t *testing.T) {
+			got, err := generate(filepath.Join(fixtureDir, "model.go"), tc.typeName)
+			if err != nil {
+				t.Fatalf("generate: %v", err)
+			}
+			want, err := os.ReadFile(filepath.Join(fixtureDir, tc.out))
+			if err != nil {
+				t.Fatalf("read golden: %v", err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Fatalf("generated %s differs from the committed golden:\n--- got ---\n%s\n--- want ---\n%s", tc.out, got, want)
+			}
+		})
+	}
+}
+
+// TestGenerateTags pins the json tag handling: `-` skips a field, a custom name
+// renames it, an untagged field keeps its Go name, `,omitempty` guards the
+// encode, and an unexported field is skipped.
+func TestGenerateTags(t *testing.T) {
+	const src = "package example\n\ntype T struct {\n" +
+		"\tSkipped string `json:\"-\"`\n" +
+		"\tRenamed string `json:\"custom\"`\n" +
+		"\tNoTag   string\n" +
+		"\tOmit    string `json:\"omit,omitempty\"`\n" +
+		"\thidden  string\n" +
+		"}\n"
+	got, err := generateSource("src.go", []byte(src), "T")
+	if err != nil {
+		t.Fatalf("generateSource: %v", err)
+	}
+	out := string(got)
+	if strings.Contains(out, "Skipped") {
+		t.Error("field tagged json:\"-\" was emitted")
+	}
+	if strings.Contains(out, "hidden") {
+		t.Error("unexported field was emitted")
+	}
+	if !strings.Contains(out, `w.Key("custom")`) {
+		t.Error("custom json name was not emitted")
+	}
+	if !strings.Contains(out, `w.Key("NoTag")`) {
+		t.Error("untagged field should keep its Go name")
+	}
+	if !strings.Contains(out, `if x.Omit != ""`) {
+		t.Error("omitempty guard was not emitted")
+	}
+}
+
+// TestGenerateUnsupported pins that every construct the generator cannot express
+// is a clear error rather than silently wrong code.
+func TestGenerateUnsupported(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"map", "\tM map[string]int\n"},
+		{"array", "\tA [3]int\n"},
+		{"pointer", "\tP *int\n"},
+		{"interface", "\tI any\n"},
+		{"embedded", "\tBase\n"},
+		{"string option", "\tS string `json:\"s,string\"`\n"},
+		{"nested struct", "\tN Item\n"},
+		{"int slice", "\tIS []int\n"},
+		{"byte slice", "\tB []byte\n"},
+		{"omitempty non-string", "\tN int `json:\"n,omitempty\"`\n"},
+		{"unknown option", "\tS string `json:\"s,unknown\"`\n"},
+		{"complex", "\tC complex64\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "package example\n\ntype T struct {\n" + tc.body + "}\n"
+			if _, err := generateSource("src.go", []byte(src), "T"); err == nil {
+				t.Fatalf("generateSource(%s) = nil error, want a clear error", tc.name)
+			}
+		})
+	}
+}
+
+// TestGenerateTypeErrors pins the errors for a missing or non-struct type.
+func TestGenerateTypeErrors(t *testing.T) {
+	t.Run("missing", func(t *testing.T) {
+		const src = "package example\n\ntype T struct{}\n"
+		if _, err := generateSource("src.go", []byte(src), "Missing"); err == nil {
+			t.Fatal("want an error for a missing type")
+		}
+	})
+	t.Run("not a struct", func(t *testing.T) {
+		const src = "package example\n\ntype T int\n"
+		if _, err := generateSource("src.go", []byte(src), "T"); err == nil {
+			t.Fatal("want an error for a non-struct type")
+		}
+	})
+}
+
+// TestGenerateIdempotent pins that generating twice from the same source yields
+// identical bytes.
+func TestGenerateIdempotent(t *testing.T) {
+	const src = "package example\n\ntype T struct {\n" +
+		"\tName string `json:\"name\"`\n" +
+		"\tN    int    `json:\"n\"`\n" +
+		"\tTags []string `json:\"tags\"`\n" +
+		"}\n"
+	first, err := generateSource("src.go", []byte(src), "T")
+	if err != nil {
+		t.Fatalf("first generateSource: %v", err)
+	}
+	second, err := generateSource("src.go", []byte(src), "T")
+	if err != nil {
+		t.Fatalf("second generateSource: %v", err)
+	}
+	if !bytes.Equal(first, second) {
+		t.Fatalf("generation is not idempotent:\n--- first ---\n%s\n--- second ---\n%s", first, second)
+	}
+}
+
+// TestGenerateGofmtClean pins that the emitted source is already gofmt-clean.
+func TestGenerateGofmtClean(t *testing.T) {
+	const src = "package example\n\ntype T struct {\n" +
+		"\tName string `json:\"name\"`\n" +
+		"\tN    int    `json:\"n\"`\n" +
+		"\tTags []string `json:\"tags\"`\n" +
+		"}\n"
+	got, err := generateSource("src.go", []byte(src), "T")
+	if err != nil {
+		t.Fatalf("generateSource: %v", err)
+	}
+	formatted, err := format.Source(got)
+	if err != nil {
+		t.Fatalf("format.Source: %v", err)
+	}
+	if !bytes.Equal(got, formatted) {
+		t.Fatalf("generated source is not gofmt-clean:\n--- got ---\n%s\n--- formatted ---\n%s", got, formatted)
+	}
+}
