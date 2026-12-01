@@ -946,3 +946,63 @@ release tag; left unchanged.
 
 **Note.** Documentation-only; no code touched. Committing, tagging and pushing
 belong to the TeamLead's release flow.
+
+## 2026-12-01 — T023 executed: whole-module coverage above 96%
+
+**Task & branch.** T023 — increase test coverage to above 96%. Branch
+`chore/t023-increase-coverage` (from `dev`), commit `106c896`
+(`test(coverage): raise whole-module statement coverage above 96%`).
+
+**Decision — the acceptance measure.** Coverage is measured whole-module with
+`go test ./... -coverpkg=./...` (every package instrumented, cross-package
+call paths counted), not the per-package `go test ./...` total. Under the plain
+per-package measure `internal/json` read 0% because its tests live in the root
+package; `-coverpkg=./...` gives the honest figure and is the agreed target.
+
+**What shipped.** Seven new, test-only files — no production code changed:
+
+- `internal/json/coverage_test.go` — error types' messages (`typeString`,
+  `UnmarshalTypeError`/`SyntaxError`/`InvalidUnmarshalError.Error`), `mapError`,
+  `Number.Int64`/`DecodeJSON`, `validNumber` grammar edges, `indentBytes`, and
+  the streaming `Encoder`/`Decoder` write/read/sticky/refill error paths.
+- `internal/decode/reader_coverage_test.go` — classified-but-malformed token
+  reads, truncated nulls, value-kind mismatch and container misuse.
+- `internal/decode/unquote_coverage_test.go` — the `getu4` uppercase-hex arm.
+- `internal/bind/bind_coverage_test.go` — slice reader/writer error paths and
+  nested-struct-slice failures.
+- `internal/scanner/coverage_test.go` — malformed object keys, `grow` from an
+  empty stack, tokenizer `Err` arms.
+- `cmd/qi-json2-gen/example/coverage_test.go` — `Model`/`Item` `DecodeJSON`
+  error exits, unknown-key skip, sticky-`Writer` encode error.
+- `cmd/qi-json2-gen/coverage_test.go` — every supported field kind, a non-type
+  declaration, a multi-name field, a tag without a `json` key, read/parse errors.
+
+**Results.** Whole-module coverage 89.9% → 97.0% (uncovered statements
+175 → 52). The 52 remaining uncovered statements are unreachable defensive
+branches — `main()` (optional), the generated accessors' intermediate
+write-failure returns (a sticky `Writer` fails at `BeginObject` first), the
+slice readers' close-array error after `More` already reported the end, dead
+`kindValue`/`IsNull`/`finish`/`consumedValue` guards — left as-is rather than
+padded. The README coverage badge was updated to the new measure (97.0%).
+
+**Verification.** `go test ./... -coverpkg=./...` total 97.0% (> 96%);
+`make verify` passes (`0 issues`); `go test ./... -race` passes;
+`scripts/check-forbidden-imports.sh` green (no `encoding/json`/`reflect`/
+`unsafe` in the new tests); the diff is seven `_test.go` files only.
+
+## 2026-12-01 — Release v0.1.1 preparation
+
+**What.** Second release, tag `v0.1.1`, dated 2026-12-01. Patch release: the
+only change integrated into `dev` since `v0.1.0` is T023 (test-only, plus the
+task/plan records). `CHANGELOG.md`'s `[Unreleased]` was promoted to
+`[0.1.1] - 2026-12-01` with an `### Added` entry for the white-box test suite
+that raised whole-module statement coverage from 89.9% to 97.0%, and an empty
+`[Unreleased]` section reopened above it; the compare links now read
+`v0.1.1...HEAD` with a new `[0.1.1]` link. `README.md` `## Version` reads
+`v0.1.1`. `.opencode/docs/tasks.md` already marks T023 completed.
+
+**Consistency.** Documentation-only; no code touched; `make verify` unaffected.
+
+**Note.** Committing on `dev`, opening the `dev` → `main` pull request, and
+tagging the merge commit belong to the TeamLead's release flow; the merge itself
+is the user's.

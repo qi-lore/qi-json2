@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
+### Added
+
+- White-box tests for the error, misuse and edge branches of the shipped
+  packages, raising whole-module statement coverage from 89.9% to 97.0%
+  (test-only; no runtime behaviour change). The README coverage badge now
+  reports 97.0%.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added
@@ -34,5 +43,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comparable to `mailru/easyjson`, with decode allocations at or below
   `encoding/json`.
 
-[Unreleased]: https://github.com/qi-lore/qi-json2/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/qi-lore/qi-json2/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/qi-lore/qi-json2/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/qi-lore/qi-json2/releases/tag/v0.1.0
