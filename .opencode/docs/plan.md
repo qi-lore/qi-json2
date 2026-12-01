@@ -989,3 +989,20 @@ padded. The README coverage badge was updated to the new measure (97.0%).
 `make verify` passes (`0 issues`); `go test ./... -race` passes;
 `scripts/check-forbidden-imports.sh` green (no `encoding/json`/`reflect`/
 `unsafe` in the new tests); the diff is seven `_test.go` files only.
+
+## 2026-12-01 — Release v0.1.1 preparation
+
+**What.** Second release, tag `v0.1.1`, dated 2026-12-01. Patch release: the
+only change integrated into `dev` since `v0.1.0` is T023 (test-only, plus the
+task/plan records). `CHANGELOG.md`'s `[Unreleased]` was promoted to
+`[0.1.1] - 2026-12-01` with an `### Added` entry for the white-box test suite
+that raised whole-module statement coverage from 89.9% to 97.0%, and an empty
+`[Unreleased]` section reopened above it; the compare links now read
+`v0.1.1...HEAD` with a new `[0.1.1]` link. `README.md` `## Version` reads
+`v0.1.1`. `.opencode/docs/tasks.md` already marks T023 completed.
+
+**Consistency.** Documentation-only; no code touched; `make verify` unaffected.
+
+**Note.** Committing on `dev`, opening the `dev` → `main` pull request, and
+tagging the merge commit belong to the TeamLead's release flow; the merge itself
+is the user's.
