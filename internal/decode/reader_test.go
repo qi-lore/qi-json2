@@ -35,7 +35,7 @@ func (p *testPoint) DecodeJSON(r *Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "x":
 			p.X, err = r.ReadInt()
 		case "y":
@@ -263,13 +263,13 @@ func TestReaderContainers(t *testing.T) {
 	if err := r.BeginObject(); err != nil {
 		t.Fatalf("BeginObject: %v", err)
 	}
-	if k, err := r.Key(); err != nil || k != "x" {
+	if k, err := r.Key(); err != nil || string(k) != "x" {
 		t.Fatalf("Key = %q, %v, want x", k, err)
 	}
 	if v, err := r.ReadInt(); err != nil || v != 1 {
 		t.Fatalf("ReadInt = %d, %v, want 1", v, err)
 	}
-	if k, err := r.Key(); err != nil || k != "y" {
+	if k, err := r.Key(); err != nil || string(k) != "y" {
 		t.Fatalf("Key = %q, %v, want y", k, err)
 	}
 	if err := r.BeginArray(); err != nil {

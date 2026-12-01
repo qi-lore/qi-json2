@@ -7,6 +7,12 @@ package bind
 
 import "github.com/qi-lore/qi-json2/internal/decode"
 
+// sliceInitCap is the capacity a decoded slice starts with. Most JSON arrays in
+// a record are small, so starting at a few elements lets the common case grow at
+// most once instead of reallocating on every element; a non-nil empty array
+// still decodes to a non-nil empty slice.
+const sliceInitCap = 4
+
 // ReadStringSlice reads a JSON array of strings, or JSON null as a nil slice. A
 // non-nil empty array decodes to a non-nil empty slice.
 func ReadStringSlice(r *decode.Reader) ([]string, error) {
@@ -16,7 +22,7 @@ func ReadStringSlice(r *decode.Reader) ([]string, error) {
 	if err := r.BeginArray(); err != nil {
 		return nil, err
 	}
-	out := make([]string, 0)
+	out := make([]string, 0, sliceInitCap)
 	for {
 		more, err := r.More()
 		if err != nil {
@@ -45,7 +51,7 @@ func ReadBoolSlice(r *decode.Reader) ([]bool, error) {
 	if err := r.BeginArray(); err != nil {
 		return nil, err
 	}
-	out := make([]bool, 0)
+	out := make([]bool, 0, sliceInitCap)
 	for {
 		more, err := r.More()
 		if err != nil {
@@ -74,7 +80,7 @@ func ReadInt64Slice(r *decode.Reader) ([]int64, error) {
 	if err := r.BeginArray(); err != nil {
 		return nil, err
 	}
-	out := make([]int64, 0)
+	out := make([]int64, 0, sliceInitCap)
 	for {
 		more, err := r.More()
 		if err != nil {
@@ -104,7 +110,7 @@ func ReadUint64Slice(r *decode.Reader) ([]uint64, error) {
 	if err := r.BeginArray(); err != nil {
 		return nil, err
 	}
-	out := make([]uint64, 0)
+	out := make([]uint64, 0, sliceInitCap)
 	for {
 		more, err := r.More()
 		if err != nil {
@@ -134,7 +140,7 @@ func ReadFloat64Slice(r *decode.Reader) ([]float64, error) {
 	if err := r.BeginArray(); err != nil {
 		return nil, err
 	}
-	out := make([]float64, 0)
+	out := make([]float64, 0, sliceInitCap)
 	for {
 		more, err := r.More()
 		if err != nil {

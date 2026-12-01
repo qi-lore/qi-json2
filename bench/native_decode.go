@@ -10,6 +10,10 @@ package bench
 
 import "github.com/qi-lore/qi-json2/internal/decode"
 
+// sliceInitCap is the capacity a decoded slice starts with; it mirrors the
+// generator's sliceInitCap so the hand-written fixture allocates the same way.
+const sliceInitCap = 4
+
 // DecodeJSON implements decode.Unmarshaler for Message.
 func (m *Message) DecodeJSON(r *decode.Reader) error {
 	if err := r.BeginObject(); err != nil {
@@ -27,7 +31,7 @@ func (m *Message) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "id":
 			m.ID, err = r.ReadInt()
 		case "name":
@@ -71,7 +75,7 @@ func (it *Item) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "sku":
 			it.SKU, err = r.ReadString()
 		case "qty":
@@ -107,7 +111,7 @@ func (s *Small) DecodeJSON(r *decode.Reader) error {
 		if err != nil {
 			return err
 		}
-		switch key {
+		switch string(key) {
 		case "a":
 			var n int64
 			n, err = r.ReadInt()
@@ -134,7 +138,7 @@ func decodeStringSlice(r *decode.Reader) ([]string, error) {
 	if err := r.BeginArray(); err != nil {
 		return nil, err
 	}
-	out := make([]string, 0)
+	out := make([]string, 0, sliceInitCap)
 	for {
 		more, err := r.More()
 		if err != nil {
@@ -163,7 +167,7 @@ func decodeItemSlice(r *decode.Reader) ([]Item, error) {
 	if err := r.BeginArray(); err != nil {
 		return nil, err
 	}
-	out := make([]Item, 0)
+	out := make([]Item, 0, sliceInitCap)
 	for {
 		more, err := r.More()
 		if err != nil {

@@ -818,3 +818,42 @@ pre-pivot reflection architecture). The generator hard-codes the module's
 **Decision — `TextMarshaler`/`TextUnmarshaler` dropped.** The pivot's frozen surface lists only `Marshaler`/`Unmarshaler`; the text interfaces are not part of it.
 
 **Verification.** `make verify` passes (`0 issues`); `go build ./...` OK; `scripts/check-forbidden-imports.sh` green; `make bench` passes with no regression vs `encoding/json` (Marshal Message 608 vs 680 ns/op; Small 76 vs 108 ns/op), comparable to easyjson. No `reflect`/`unsafe`/`encoding/json` in the shipped module.
+
+## 2026-12-01 — T018 executed: allocation reduction pass
+
+**Task & branch.** T018 — allocation reduction pass. Branch
+`feature/t018-allocation-reduction-pass` (from `dev`).
+
+**What shipped.** The decode path's allocations were brought to or below
+`encoding/json` (v1). `internal/decode`'s `Reader.Key` now returns `[]byte` (the
+decoded key, aliasing the Reader's input when no unescaping is needed); the
+binding dispatches with `switch string(key)`. `internal/scanner` gained an
+in-place `Tokenizer.Reset`, and `decode.Unmarshal` now pools `*Reader`s. The
+`bind` slice helpers and the generated nested-slice accessor start slices at
+`sliceInitCap = 4`. `cmd/qi-json2-gen` emits `switch string(key)` and the fixture
+was regenerated. A new `bench/allocs_test.go` `TestDecodeAllocsParity` gate
+asserts qi-json2 decodes with no more allocations than `encoding/json`.
+
+**Decision — allocation-free key dispatch.** A Go string conversion escapes when
+it is returned from a function, so a `Key() string` cannot avoid a per-key
+allocation. Returning the key bytes and switching on `switch string(key)` lets
+the compiler compile the conversion to a byte comparison with no allocation
+(verified: `0 allocs/op`). Numbers were already allocation-free (`strconv` does
+not retain the `string(b)` it is passed). The `Key()` return type is the one API
+change; it is internal and pre-1.0.
+
+**Results (`GOEXPERIMENT=nojsonv2`, `make bench`).** Unmarshal Message: 36 → 13
+allocs/op (encoding/json 24), ~1716 → ~1450 ns/op. Unmarshal Small: 4 → 2
+allocs/op (encoding/json 6), ~304 → ~192 ns/op. Marshal unchanged at 1 alloc/op
+with no ns/op regression.
+
+**Deviation.** An escaped string still costs two allocations (the unescape
+buffer plus the string copy); the optional single-allocation escaped path was
+not implemented, since the target was already met and it would add complexity.
+
+**Verification.** `make verify` passes (`0 issues`); `go test ./... -race`
+passes; `scripts/check-forbidden-imports.sh` is green; `make generate` is
+idempotent; the codec-agreement tests, the generator golden test and
+`TestDecodeAllocsParity` pass. A pre-existing transitive `reflect` in
+`internal/encode` (via `fmt` → `internal/fmtsort`) is unchanged by T018, and the
+direct-import guard stays green.

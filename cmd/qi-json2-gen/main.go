@@ -135,6 +135,12 @@ type field struct {
 	omit     bool // the `,omitempty` option
 }
 
+// sliceInitCap is the capacity the generated struct-slice reset gives a decoded
+// slice. It matches internal/bind's sliceInitCap so the generated accessors and
+// the bind helpers allocate the same way; a non-nil empty array still decodes to
+// a non-nil empty slice.
+const sliceInitCap = 4
+
 // collectFields returns the exported fields of st in declaration order. An
 // unexported field is skipped; a construct the generator cannot express is an
 // error.
@@ -393,7 +399,7 @@ func emitDecode(b *bytes.Buffer, typeName string, fields []field) {
 	b.WriteString("\t\tif !more {\n\t\t\tbreak\n\t\t}\n")
 	b.WriteString("\t\tkey, err := r.Key()\n")
 	b.WriteString("\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n")
-	b.WriteString("\t\tswitch key {\n")
+	b.WriteString("\t\tswitch string(key) {\n")
 	for _, f := range fields {
 		fmt.Fprintf(b, "\t\tcase %q:\n", f.jsonName)
 		emitDecodeCase(b, "\t\t\t", f)
@@ -426,7 +432,7 @@ func emitDecodeCase(b *bytes.Buffer, indent string, f field) {
 		fmt.Fprintf(b, "%s\t\tif null {\n", indent)
 		fmt.Fprintf(b, "%s\t\t\tx.%s = nil\n", indent, f.name)
 		fmt.Fprintf(b, "%s\t\t} else {\n", indent)
-		fmt.Fprintf(b, "%s\t\t\tx.%s = []%s{}\n", indent, f.name, f.goType)
+		fmt.Fprintf(b, "%s\t\t\tx.%s = make([]%s, 0, %d)\n", indent, f.name, f.goType, sliceInitCap)
 		fmt.Fprintf(b, "%s\t\t}\n", indent)
 		fmt.Fprintf(b, "%s\t},\n", indent)
 		fmt.Fprintf(b, "%s\tfunc() decode.Unmarshaler {\n", indent)

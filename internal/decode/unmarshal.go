@@ -3,7 +3,10 @@
 // through the interface, so no reflection is involved.
 package decode
 
-import "errors"
+import (
+	"errors"
+	"sync"
+)
 
 // Unmarshaler is implemented by a type that decodes itself from JSON by reading
 // from a Reader. DecodeJSON must read exactly one JSON value from r.
@@ -22,6 +25,14 @@ var (
 	errIncomplete     = errors.New("json: decoder did not read exactly one complete JSON value")
 )
 
+// readerPool recycles Readers across Unmarshal calls so a decode starts from a
+// warmed allocation — the frame stack and the tokenizer's nesting stack — instead
+// of allocating them per call. A Reader carries no state that survives a Reset,
+// so a pooled Reader is indistinguishable from a fresh one.
+var readerPool = sync.Pool{
+	New: func() any { return &Reader{} },
+}
+
 // Unmarshal decodes the JSON in data into v. v's own DecodeJSON method reads the
 // value from a Reader, so the compiler — not reflection — decides how v is
 // decoded. Use the build-time generator or hand-written code to supply that
@@ -35,9 +46,15 @@ func Unmarshal(data []byte, v Unmarshaler) error {
 	if v == nil {
 		return errNilUnmarshaler
 	}
-	r := NewReader(data)
-	if err := v.DecodeJSON(r); err != nil {
-		return err
+	r := readerPool.Get().(*Reader)
+	r.Reset(data)
+	err := v.DecodeJSON(r)
+	if err == nil {
+		err = r.finish()
 	}
-	return r.finish()
+	// Drop the reference to the caller's input and clear the sticky error before
+	// returning the Reader to the pool so it pins nothing between calls.
+	r.Reset(nil)
+	readerPool.Put(r)
+	return err
 }
