@@ -1071,3 +1071,19 @@ semantics change.
 **Standing rule.** Every completed task is recorded in its own pull request: the
 task is marked done in `.opencode/docs/tasks.md` and the plan entry is added to
 this file **before** the PR is opened (see `AGENTS.md` → Workflow).
+
+## 2026-12-01 — Release v0.1.2 preparation
+
+**What.** Third release, tag `v0.1.2`, dated 2026-12-01. Patch release: the
+only change integrated into `dev` since `v0.1.1` is T024 (the GitHub community
+health files plus the `AGENTS.md` workflow rule). `CHANGELOG.md`'s
+`[Unreleased]` was promoted to `[0.1.2] - 2026-12-01` with an `### Added` entry
+and an empty `[Unreleased]` reopened above it; the compare links now read
+`v0.1.2...HEAD` with a new `[0.1.2]` link. `README.md` `## Version` reads
+`v0.1.2`. `.opencode/docs/tasks.md` already marks T024 completed.
+
+**Consistency.** Documentation-only; no code touched; `make verify` unaffected.
+
+**Note.** Committing on `dev`, opening the `dev` → `main` pull request, and
+tagging the merge commit belong to the TeamLead's release flow; the merge itself
+is the user's.
