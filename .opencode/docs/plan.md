@@ -857,3 +857,54 @@ idempotent; the codec-agreement tests, the generator golden test and
 `TestDecodeAllocsParity` pass. A pre-existing transitive `reflect` in
 `internal/encode` (via `fmt` → `internal/fmtsort`) is unchanged by T018, and the
 direct-import guard stays green.
+
+## 2026-12-01 — T019 executed: performance-parity gate
+
+**Task & branch.** T019 — performance parity gate vs `encoding/json` and
+`mailru/easyjson` with a benchmark report. Branch
+`feature/t019-performance-parity-gate` (from `dev`).
+
+**What shipped.** `bench/parity_test.go`, the T019 gate in the nested,
+non-shipped `bench/` module (the sole carve-out of §V). For every encode and
+decode case the harness benchmarks — ten cases: encode `Message`/`Small` ×
+facade/native/bind, decode `Message`/`Small` × native/bind — `TestParityGate`
+asserts qi-json2 `ns/op` < `encoding/json` `ns/op`; qi-json2 `allocs/op` ≤
+`encoding/json` `allocs/op` (deterministic, `testing.AllocsPerRun`); and qi-json2
+≤ 3.0× `mailru/easyjson` `ns/op` (a deliberately loose bound that catches gross
+regressions only). The committed report is `docs/benchmarks.md` (three-way
+throughput and allocation tables for all ten cases, the method, and the
+findings).
+
+**Decision — self-measured timing.** The gate times each codec itself with a
+best-of-25 interleaved, order-rotating timer (every round times all three codecs;
+the fastest round per codec is kept), so the assertion does not depend on the
+harness's `-benchtime` and a slow window (a GC pause, a busy scheduler) hits all
+three codecs alike. Iterations per round are calibrated to a fixed round target.
+
+**Decision — RED evidence for the gate.** `TestParityGateNegativeControl` proves
+`checkParity` rejects a synthetic case that is slower than `encoding/json`,
+allocates more, or is grossly slower than easyjson — the gate's own failing test,
+so it cannot silently stop rejecting regressions.
+
+**Known limitation.** The gate is timing-based and therefore subject to machine
+noise; the easyjson bound is loose on purpose. The encode-message margin against
+`encoding/json` is thin (≈ 0.89×), so a small encode regression could flip the
+`<` assertion — which is the point of the gate. The facade decode path
+(`qi.Unmarshal`) is not benchmarked by the harness and therefore not gated;
+`bench/facade_test.go` covers its correctness.
+
+**Headline numbers (`GOEXPERIMENT=nojsonv2`, Go 1.27.x, Apple M1,
+`-benchtime=1s`).** qi-json2 is faster than `encoding/json` on every case — encode
+≈ 0.89–0.70× (Message 613.6 vs 678.2 ns/op; Small 76.59 vs 110.0 ns/op) and
+decode ≈ 0.40× (Message 1422 vs 3593 ns/op; Small 194.7 vs 483.1 ns/op) — with
+allocations at or below `encoding/json` (equal on encode, 1 vs 1; about half or
+fewer on decode, 13 vs 24 and 2 vs 6). Against easyjson it is comparable: the
+largest qi/easy ratio is ≈ 1.6 (decode/small), and on encode it matches easyjson's
+time while allocating far fewer bytes (320 vs 1008 B/op for `Message`). This
+satisfies §IV (speed first) and §VII (the mandatory benchmark gate against both
+libraries).
+
+**Verification.** `make verify` passes (`0 issues`); `make bench` passes (the
+parity gate plus the comparative benchmarks);
+`scripts/check-forbidden-imports.sh` is green; the diff is limited to
+`bench/parity_test.go` (plus this documentation).
