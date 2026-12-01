@@ -113,6 +113,81 @@ func TestMarshalMarshalerError(t *testing.T) {
 	}
 }
 
+// TestMarshalWrapsEncodeError pins that an error returned by EncodeJSON is
+// wrapped in a *MarshalerError that errors.As matches and Unwrap chains to,
+// matching encoding/json's behaviour.
+func TestMarshalWrapsEncodeError(t *testing.T) {
+	_, err := Marshal(failingMarshaler{})
+	var me *MarshalerError
+	if !errors.As(err, &me) {
+		t.Fatalf("Marshal: got %T (%v), want *MarshalerError", err, err)
+	}
+	if me.Type != nil {
+		t.Fatalf("Type = %v, want nil", me.Type)
+	}
+	if got := me.Unwrap(); got != errTest {
+		t.Fatalf("Unwrap = %v, want %v", got, errTest)
+	}
+	if !errors.Is(err, errTest) {
+		t.Fatalf("errors.Is: %v does not reach %v", err, errTest)
+	}
+}
+
+// nestedErrorMarshaler returns a fixed error from EncodeJSON.
+type nestedErrorMarshaler struct{ err error }
+
+func (m nestedErrorMarshaler) EncodeJSON(*Writer) error { return m.err }
+
+// TestMarshalNoDoubleWrap pins that a *MarshalerError returned by EncodeJSON is
+// passed through unchanged rather than wrapped a second time.
+func TestMarshalNoDoubleWrap(t *testing.T) {
+	inner := &MarshalerError{Err: errTest}
+	_, err := Marshal(nestedErrorMarshaler{err: inner})
+	var me *MarshalerError
+	if !errors.As(err, &me) {
+		t.Fatalf("Marshal: got %T (%v), want *MarshalerError", err, err)
+	}
+	if me != inner {
+		t.Fatalf("Marshal re-wrapped: got %p, want %p", me, inner)
+	}
+}
+
+// TestMarshalCoreErrorsNotWrapped pins that the core errors — a nil Marshaler,
+// an incomplete write and a sticky Writer error — are not wrapped as a
+// *MarshalerError; they are not errors the Marshaler returned.
+func TestMarshalCoreErrorsNotWrapped(t *testing.T) {
+	cases := []struct {
+		name string
+		v    Marshaler
+	}{
+		{"nil", nil},
+		{"incomplete", emptyMarshaler{}},
+		{"sticky", misuseMarshaler{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Marshal(tc.v)
+			if err == nil {
+				t.Fatal("want an error, got nil")
+			}
+			var me *MarshalerError
+			if errors.As(err, &me) {
+				t.Fatalf("got *MarshalerError (%v), want a core error", err)
+			}
+		})
+	}
+}
+
+// TestMarshalerErrorMessage pins the rendered message with and without a Type.
+func TestMarshalerErrorMessage(t *testing.T) {
+	if got, want := (&MarshalerError{Err: errTest}).Error(), "json: error calling EncodeJSON: boom"; got != want {
+		t.Fatalf("Error() = %q, want %q", got, want)
+	}
+	if got, want := (&MarshalerError{Type: "json.RawMessage", Err: errTest}).Error(), "json: error calling EncodeJSON for type json.RawMessage: boom"; got != want {
+		t.Fatalf("Error() = %q, want %q", got, want)
+	}
+}
+
 // TestMarshalIncomplete pins that a Marshaler that writes no value is reported.
 func TestMarshalIncomplete(t *testing.T) {
 	if _, err := Marshal(emptyMarshaler{}); err == nil {

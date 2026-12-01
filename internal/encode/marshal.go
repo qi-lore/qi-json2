@@ -68,8 +68,13 @@ func putWriter(w *Writer) {
 // The returned slice is freshly allocated and owned by the caller; it does not
 // alias any buffer reused across calls. A nil Marshaler is reported rather than
 // panicking, and so is a Marshaler that returns nil without writing exactly one
-// complete JSON value. A non-nil error from EncodeJSON, or a sticky Writer
-// error it leaves behind, is returned unchanged.
+// complete JSON value.
+//
+// A non-nil error from EncodeJSON is wrapped in a *MarshalerError, matching
+// encoding/json, so errors.As matches it and Unwrap chains to the original
+// error; an error that is already a *MarshalerError is returned unchanged. The
+// core errors (a nil Marshaler, an incomplete write, or a sticky Writer error
+// the Marshaler left behind) are returned as-is, not wrapped.
 //
 // Marshal is safe for concurrent use.
 func Marshal(v Marshaler) ([]byte, error) {
@@ -80,7 +85,11 @@ func Marshal(v Marshaler) ([]byte, error) {
 	defer putWriter(w)
 
 	if err := v.EncodeJSON(w); err != nil {
-		return nil, err
+		var me *MarshalerError
+		if errors.As(err, &me) {
+			return nil, err
+		}
+		return nil, &MarshalerError{Err: err}
 	}
 	if w.err != nil {
 		return nil, w.err

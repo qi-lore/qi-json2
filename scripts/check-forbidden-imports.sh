@@ -12,10 +12,9 @@
 #
 # Every shipped .go file (outside bench/) is scanned for import specs of
 # "reflect", "unsafe" or "encoding/json". A violating file MUST be listed in the
-# allowlist below, with a reason. The allowlist is TRANSITIONAL: it holds only
-# the build-time generator (permitted by VI) and the legacy T003 reflection
-# encoder and its tests, which are removed by T013/T017. It MUST shrink to empty
-# as the pivot lands: a stale entry (a file that no longer exists, or no longer
+# allowlist below, with a reason. The allowlist holds only the build-time
+# generator (permitted by VI); the legacy T003 reflection encoder and its tests
+# were removed by T017. A stale entry (a file that no longer exists, or no longer
 # imports a forbidden package) fails the check so the list cannot silently rot.
 #
 # Usage: run from the repository root (no arguments).
@@ -24,12 +23,6 @@ set -euo pipefail
 # Allowlist: one "path<TAB>reason" entry per line. Keep it short and shrinking.
 allowlist=$(cat <<'EOF'
 cmd/qi-json2-gen/main.go	build-time generator; reflection is permitted by VI
-internal/json/encode_core.go	legacy T003 reflection encoder; removed by T013/T017
-internal/json/encode_fields.go	legacy T003 reflection encoder; removed by T013/T017
-internal/json/encode_gen.go	legacy T003 codegen target; removed by T013/T017
-internal/json/encode_generated.go	legacy T003 generated specialization; removed by T013/T017
-internal/json/encode_gen_test.go	legacy T003 test (encoding/json + reflect); removed by T013/T017
-encode_test.go	legacy T003 test (encoding/json); removed by T013/T017
 EOF
 )
 

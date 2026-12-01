@@ -268,6 +268,20 @@ func (w *Writer) WriteBytes(v []byte) error {
 	return nil
 }
 
+// WriteRaw writes b as a JSON value without escaping or validating it. It is the
+// primitive behind types that carry pre-encoded JSON, such as the facade's
+// RawMessage and Number. b must be exactly one valid JSON value; the caller is
+// responsible for its validity. An empty b writes nothing, so the Writer is left
+// incomplete.
+func (w *Writer) WriteRaw(b []byte) error {
+	if err := w.beginValue(); err != nil {
+		return err
+	}
+	w.buf = append(w.buf, b...)
+	w.endValue()
+	return nil
+}
+
 // BeginObject starts a JSON object. End it with EndObject, writing each member
 // as Key followed by a value.
 func (w *Writer) BeginObject() error {

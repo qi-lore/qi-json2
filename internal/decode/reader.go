@@ -84,6 +84,10 @@ func (r *Reader) Reset(data []byte) {
 // set it is never cleared except by Reset, and every later call reports it.
 func (r *Reader) Err() error { return r.err }
 
+// Offset returns the number of bytes of input consumed so far: the 0-based
+// offset of the next byte to read. After NewReader it is 0.
+func (r *Reader) Offset() int64 { return r.tok.Offset() }
+
 // fail records err as the sticky error unless one is already set, and returns
 // the sticky error.
 func (r *Reader) fail(err error) error {
@@ -279,6 +283,22 @@ func (r *Reader) ReadString() (string, error) {
 	}
 	r.endValue()
 	return unquote(raw), nil
+}
+
+// ReadRaw reads the next JSON value, composites included, and returns its raw
+// bytes exactly as they appear in the input. It is the counterpart to the
+// Writer's WriteRaw and the primitive behind the facade's RawMessage and Number.
+// The returned slice aliases the Reader's input; copy it to retain it.
+func (r *Reader) ReadRaw() ([]byte, error) {
+	if err := r.beginValue(); err != nil {
+		return nil, err
+	}
+	raw, err := r.tok.ReadRaw()
+	if err != nil {
+		return nil, r.fail(err)
+	}
+	r.endValue()
+	return raw, nil
 }
 
 // BeginObject starts a JSON object. Read each member as Key followed by its
