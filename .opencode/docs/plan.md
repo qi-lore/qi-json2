@@ -908,3 +908,24 @@ libraries).
 parity gate plus the comparative benchmarks);
 `scripts/check-forbidden-imports.sh` is green; the diff is limited to
 `bench/parity_test.go` (plus this documentation).
+
+## 2026-12-01 — T022 executed: rewrite the README
+
+**Task & branch.** T022 — rewrite `README.md`. Branch
+`chore/t022-rewrite-readme`.
+
+**What shipped.** `README.md` rewritten as a concise, badge-led document with
+sections: intro/import, Version, Why, Install, Usage, Streaming, Code generation
+(optional), Performance (three-way table), Development, Status, License. A
+five-badge row sits directly under the `# qi-json2` heading, mirroring the
+predecessor `qi-json` v1: CI (`.github/workflows/ci.yml`), Go Reference
+(pkg.go.dev), Go Version (`go.mod`), Coverage (static, 81.6%), and License.
+
+**Decision — add `LICENSE`.** A new `LICENSE` file (Apache-2.0, copied from
+`qi-json` v1, copyright `2026 Alexey Matveev`) was added so the License badge and
+the README's "See LICENSE." resolve. Content is documented in `README.md` and
+`LICENSE`; this entry records only the decision.
+
+**Verification.** Documentation-only change: no code, `bench/**` or other files
+touched. Files changed: `README.md` (rewritten) and `LICENSE` (added). No
+`make verify` required (no code path changed); no commit made.
