@@ -929,3 +929,20 @@ the README's "See LICENSE." resolve. Content is documented in `README.md` and
 **Verification.** Documentation-only change: no code, `bench/**` or other files
 touched. Files changed: `README.md` (rewritten) and `LICENSE` (added). No
 `make verify` required (no code path changed); no commit made.
+
+## 2026-12-01 — Release v0.1.0 preparation
+
+**What.** First release, tag `v0.1.0`, dated 2026-12-01. `CHANGELOG.md` created
+(Keep a Changelog 1.1.0): an empty `[Unreleased]` section and a `[0.1.0]`
+section summarizing the shipped surface (Added: the compile-time-enforced
+`Marshaler`/`Unmarshaler` API, the facade/streaming/indent, the
+`internal/{scanner,encode,decode,bind}` cores, `cmd/qi-json2-gen`, the
+non-shipped `bench/` parity harness with `docs/benchmarks.md`, the CI workflows
+and guard, and `README.md`/`LICENSE`/docs; Changed: the performance result).
+Link references target `github.com/qi-lore/qi-json2`.
+
+**Consistency.** `README.md` `## Version` already reads `v0.1.0`, matching the
+release tag; left unchanged.
+
+**Note.** Documentation-only; no code touched. Committing, tagging and pushing
+belong to the TeamLead's release flow.
