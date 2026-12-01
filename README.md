@@ -6,7 +6,7 @@
 [![Coverage](https://img.shields.io/badge/coverage-97.0%25-green)](https://github.com/qi-lore/qi-json2/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/qi-lore/qi-json2)](LICENSE)
 
-A zero-dependency JSON library for Go with an `encoding/json`-compatible API.
+A zero-dependency JSON library on Go with an `encoding/json`-compatible API.
 
 ```go
 import "github.com/qi-lore/qi-json2"
