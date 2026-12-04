@@ -1105,3 +1105,64 @@ registered task).
 **Note.** Committing on `dev`, opening the `dev` → `main` pull request, and
 tagging the merge commit belong to the TeamLead's release flow; the merge itself
 is the user's.
+
+## 2026-12-05 — Review remediation: register T025–T039
+
+**Context.** A full architecture/implementation/efficiency review of `main` @
+`573d42c` (v0.1.3) produced a set of remediation tasks. This entry records the
+decision set and the task breakdown; task status stays in `tasks.md`.
+
+**Critical findings.**
+
+- **C1 (adoption blocker).** `cmd/qi-json2-gen` emits accessors importing
+  `github.com/qi-lore/qi-json2/internal/{encode,decode,bind}`. Go forbids
+  importing another module's `internal/` tree, so the generated code does not
+  compile for any external consumer; the golden fixture passes only because it
+  lives inside the module. Fix: **T025**.
+- **C2 (docs).** `README.md` describes a pre-pivot, reflection-based,
+  `encoding/json`-drop-in library that does not exist. Fix: **T039**.
+
+**Semantic divergences from `encoding/json` (confirmed by probe).**
+
+- No case-insensitive object-key fallback (`{"ID":7}` decodes to zero) — T026.
+- Top-level JSON `null` into a struct errors instead of being a no-op — T027.
+- `,omitempty` supported only on strings — T028.
+- No `map` / pointer / embedded-field / `,string` support — T029–T032.
+
+**Architecture, efficiency, integrity.**
+
+- Two independent grammar implementations (`validator.run` and `Tokenizer`) —
+  T033.
+- `fmt` is the sole source of a transitive `reflect` link in the runtime; §VI is
+  enforced only at the direct-import level — T034.
+- No nesting-depth limit (DoS amplification ~4× input; `encoding/json` caps at
+  10000) — T035 (confirmed not previously done).
+- Streaming `Decoder` builds a fresh `Tokenizer` per value and parses twice —
+  T036.
+- `UnmarshalTypeError.Struct`/`Field` always empty — T037.
+- `go.mod` declares 1.24.0 while the Makefile exports `GOEXPERIMENT=nojsonv2`
+  globally; the shipped module builds and tests without it — T038.
+
+**Decisions (confirmed with the user).**
+
+1. **T025 — the binding helpers are re-exported in the public `json` package**,
+   so generated code imports only `github.com/qi-lore/qi-json2`; `internal/`
+   stays as-is. An external-module compile test is added to CI — the only guard
+   that catches this class of bug.
+2. **T034 — the error `Type` fields become `string`.** A reflection-free library
+   cannot produce a `reflect.Type`; the payload is a type name (the decode core
+   already uses `Target string`). This deletes `typeString` and `fmt`. The
+   forbidden-imports guard is upgraded to check transitive `reflect` via
+   `go list -deps` plus a link-time symbol check.
+3. **map / pointer / embedded-field / `,string` are four separate tasks**
+   (T029–T032), one coherent objective each.
+4. **Toolchain (T038):** keep `go 1.24.0`; scope `GOEXPERIMENT=nojsonv2` to the
+   `bench` target only; CI runs `verify` on Go 1.24 and `bench` on a toolchain
+   that supports the experiment.
+5. **First execution: T025.**
+
+**Ordering.** Phase 1 (unblock + hygiene): T025, T038, T034, T033 → T035.
+Phase 2 (semantics): T027, T026, T037. Phase 3 (expressiveness): T028, T032,
+T030, T031, T029. Phase 4 (perf + docs): T036, T039.
+
+**Branch.** `chore/register-t025-t039` (from `dev`).
