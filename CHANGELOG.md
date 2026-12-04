@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-05
+
+### Added
+
+- Registered the review remediation plan: planned tasks T025–T039 in
+  `.opencode/docs/tasks.md`, and the findings, decisions and execution ordering
+  in `.opencode/docs/plan.md`. Documentation-only; no runtime change.
+
+### Changed
+
+- README `Status` version corrected to the released version and a "Not
+  recommended for production use" warning added. Documentation-only.
+
 ## [0.1.3] - 2026-12-01
 
 ### Changed
@@ -63,7 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comparable to `mailru/easyjson`, with decode allocations at or below
   `encoding/json`.
 
-[Unreleased]: https://github.com/qi-lore/qi-json2/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/qi-lore/qi-json2/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/qi-lore/qi-json2/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/qi-lore/qi-json2/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/qi-lore/qi-json2/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/qi-lore/qi-json2/compare/v0.1.0...v0.1.1

@@ -16,7 +16,7 @@ Requires **Go 1.24**+.
 
 ## Version
 
-v0.1.3
+v0.1.4
 
 ## Why
 
@@ -101,7 +101,7 @@ The benchmark module is nested under `bench/` with its own `go.mod`, so the ship
 
 ## Status
 
-v0.1.0. The **facade**, **streaming**, **indent**, and **generator** are implemented and benchmarked. The API may still change before 1.0.
+v0.1.4. **Not recommended for production use.** The **facade**, **streaming**, **indent**, and **generator** are implemented and benchmarked. The API may still change before 1.0.
 
 ## License
 
