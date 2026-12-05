@@ -19,7 +19,7 @@ GOEXPERIMENT  ?= nojsonv2
 export GOEXPERIMENT
 
 .DEFAULT_GOAL := help
-.PHONY: help verify test race generate fmt fmt-check vet lint fuzz bench cover clean
+.PHONY: help verify test race generate fmt fmt-check vet lint fuzz bench external cover clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -39,6 +39,8 @@ race: ## Run the test suite with the race detector
 generate: ## Regenerate the fixture accessors with the build-time generator
 	$(GO) run ./cmd/qi-json2-gen -src cmd/qi-json2-gen/example/model.go -type Item -out cmd/qi-json2-gen/example/item_gen.go
 	$(GO) run ./cmd/qi-json2-gen -src cmd/qi-json2-gen/example/model.go -type Model -out cmd/qi-json2-gen/example/model_gen.go
+	$(GO) run ./cmd/qi-json2-gen -src compat/model.go -type Item -out compat/item_gen.go
+	$(GO) run ./cmd/qi-json2-gen -src compat/model.go -type Model -out compat/model_gen.go
 
 fmt: ## Format all Go files in place
 	gofmt -w .
@@ -61,6 +63,9 @@ lint: ## Run golangci-lint (v2, default linters)
 
 bench: ## Run the nested bench module: parity gate + marshal benchmarks vs encoding/json and mailru/easyjson
 	cd bench && $(GO) test ./... -bench=. -benchmem -benchtime=$(BENCH_TIME)
+
+external: ## Build and test the external compat module (the public-only generator guard)
+	cd compat && $(GO) test ./...
 
 cover: ## Write a coverage profile and print per-function coverage
 	$(GO) test $(PKG) -count=1 -coverprofile=$(COVER_PROFILE)

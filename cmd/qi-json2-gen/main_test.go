@@ -44,6 +44,29 @@ func TestGenerateGolden(t *testing.T) {
 	}
 }
 
+// TestGenerateUsesPublicPackage pins that generated accessors target the public
+// json package only: the emitted source must import github.com/qi-lore/qi-json2
+// and must contain no /internal/ import path. A generated file that reached into
+// /internal/ could not compile for an external consumer, because Go forbids
+// importing another module's internal tree.
+func TestGenerateUsesPublicPackage(t *testing.T) {
+	const src = "package example\n\ntype T struct {\n" +
+		"\tName string `json:\"name\"`\n" +
+		"\tTags []string `json:\"tags\"`\n" +
+		"}\n"
+	got, err := generateSource("src.go", []byte(src), "T")
+	if err != nil {
+		t.Fatalf("generateSource: %v", err)
+	}
+	out := string(got)
+	if !strings.Contains(out, `"github.com/qi-lore/qi-json2"`) {
+		t.Errorf("generated source does not import the public package:\n%s", out)
+	}
+	if strings.Contains(out, "/internal/") {
+		t.Errorf("generated source imports an internal package:\n%s", out)
+	}
+}
+
 // TestGenerateTags pins the json tag handling: `-` skips a field, a custom name
 // renames it, an untagged field keeps its Go name, `,omitempty` guards the
 // encode, and an unexported field is skipped.
