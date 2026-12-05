@@ -4,9 +4,9 @@
 // nested element type. The accessors in model_gen.go and item_gen.go are
 // generated; regenerate them with `make generate`.
 //
-// The generated code is reflection-free and imports only internal/encode,
-// internal/decode and internal/bind (constitution V, VI); the round-trip test in
-// example_test.go pins that the accessors compile, satisfy the interfaces and
+// The generated code is reflection-free and imports only the public
+// github.com/qi-lore/qi-json2 package (constitution V, VI); the round-trip test
+// in example_test.go pins that the accessors compile, satisfy the interfaces and
 // agree with the reference shape.
 package example
 

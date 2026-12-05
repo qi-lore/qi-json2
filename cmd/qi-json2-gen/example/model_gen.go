@@ -2,14 +2,10 @@
 
 package example
 
-import (
-	"github.com/qi-lore/qi-json2/internal/bind"
-	"github.com/qi-lore/qi-json2/internal/decode"
-	"github.com/qi-lore/qi-json2/internal/encode"
-)
+import json "github.com/qi-lore/qi-json2"
 
-// EncodeJSON implements encode.Marshaler for *Model.
-func (x *Model) EncodeJSON(w *encode.Writer) error {
+// EncodeJSON implements json.Marshaler for *Model.
+func (x *Model) EncodeJSON(w *json.Writer) error {
 	if err := w.BeginObject(); err != nil {
 		return err
 	}
@@ -40,13 +36,13 @@ func (x *Model) EncodeJSON(w *encode.Writer) error {
 	if err := w.Key("tags"); err != nil {
 		return err
 	}
-	if err := bind.WriteStringSlice(w, x.Tags); err != nil {
+	if err := json.WriteStringSlice(w, x.Tags); err != nil {
 		return err
 	}
 	if err := w.Key("items"); err != nil {
 		return err
 	}
-	if err := bind.WriteStructSlice(w, x.Items == nil, len(x.Items), func(i int) encode.Marshaler { return &x.Items[i] }); err != nil {
+	if err := json.WriteStructSlice(w, x.Items == nil, len(x.Items), func(i int) json.Marshaler { return &x.Items[i] }); err != nil {
 		return err
 	}
 	if x.Note != "" {
@@ -60,8 +56,8 @@ func (x *Model) EncodeJSON(w *encode.Writer) error {
 	return w.EndObject()
 }
 
-// DecodeJSON implements decode.Unmarshaler for *Model.
-func (x *Model) DecodeJSON(r *decode.Reader) error {
+// DecodeJSON implements json.Unmarshaler for *Model.
+func (x *Model) DecodeJSON(r *json.Reader) error {
 	if err := r.BeginObject(); err != nil {
 		return err
 	}
@@ -79,33 +75,33 @@ func (x *Model) DecodeJSON(r *decode.Reader) error {
 		}
 		switch string(key) {
 		case "id":
-			err = bind.IfNotNull(r, func(r *decode.Reader) error {
+			err = json.IfNotNull(r, func(r *json.Reader) error {
 				var readErr error
 				x.ID, readErr = r.ReadInt()
 				return readErr
 			})
 		case "name":
-			err = bind.IfNotNull(r, func(r *decode.Reader) error {
+			err = json.IfNotNull(r, func(r *json.Reader) error {
 				var readErr error
 				x.Name, readErr = r.ReadString()
 				return readErr
 			})
 		case "active":
-			err = bind.IfNotNull(r, func(r *decode.Reader) error {
+			err = json.IfNotNull(r, func(r *json.Reader) error {
 				var readErr error
 				x.Active, readErr = r.ReadBool()
 				return readErr
 			})
 		case "score":
-			err = bind.IfNotNull(r, func(r *decode.Reader) error {
+			err = json.IfNotNull(r, func(r *json.Reader) error {
 				var readErr error
 				x.Score, readErr = r.ReadFloat64()
 				return readErr
 			})
 		case "tags":
-			x.Tags, err = bind.ReadStringSlice(r)
+			x.Tags, err = json.ReadStringSlice(r)
 		case "items":
-			err = bind.ReadStructSlice(r,
+			err = json.ReadStructSlice(r,
 				func(null bool) {
 					if null {
 						x.Items = nil
@@ -113,13 +109,13 @@ func (x *Model) DecodeJSON(r *decode.Reader) error {
 						x.Items = make([]Item, 0, 4)
 					}
 				},
-				func() decode.Unmarshaler {
+				func() json.Unmarshaler {
 					x.Items = append(x.Items, Item{})
 					return &x.Items[len(x.Items)-1]
 				},
 			)
 		case "note":
-			err = bind.IfNotNull(r, func(r *decode.Reader) error {
+			err = json.IfNotNull(r, func(r *json.Reader) error {
 				var readErr error
 				x.Note, readErr = r.ReadString()
 				return readErr

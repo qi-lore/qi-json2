@@ -1,12 +1,16 @@
 # CI for qi-json2.
 #
-# Four jobs:
+# Five jobs:
 #   - verify             runs the mandatory verification order (test -> gofmt ->
 #                        vet -> golangci-lint) via `make verify`.
 #   - forbidden-imports  enforces the import boundary of the constitution: no
 #                        encoding/json in the shipped module (V) and no
 #                        reflect/unsafe in the runtime (VI), outside a shrinking
 #                        transitional allowlist (scripts/check-forbidden-imports.sh).
+#   - external           builds and tests the nested compat/ module, whose module
+#                        path is outside github.com/qi-lore/qi-json2/, so it can
+#                        only compile if the generator emits accessors against the
+#                        public package (never an /internal/ path).
 #   - commit-message     enforces Conventional Commits with a non-empty body on
 #                        the pull request's own commits (qi-git-policy).
 #   - branch-flow        enforces the two-branch integration model: only a
@@ -14,7 +18,7 @@
 #                        `main` may never target `dev` (qi-git-policy).
 #
 # Intended as required status checks on `main` and `dev` once branch protection
-# is enabled: verify, forbidden-imports, commit-message, branch-flow.
+# is enabled: verify, forbidden-imports, external, commit-message, branch-flow.
 #
 # The Go version is pinned to 1.27.x on purpose: the root Makefile exports
 # GOEXPERIMENT=nojsonv2 (the v1 `encoding/json` contract), which requires a
@@ -70,6 +74,23 @@ jobs:
 
       - name: Enforce the import boundary (constitution V, VI)
         run: ./scripts/check-forbidden-imports.sh
+
+  external:
+    name: external
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+          cache: true
+
+      - name: make external (public-only generator guard)
+        run: make external
 
   commit-message:
     name: commit-message

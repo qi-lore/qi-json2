@@ -25,7 +25,6 @@ identifier.
 
 ### General
 
-- [ ] T025 - Emit generator accessors against the public `json` package: re-export the binding helpers and add an external-module compile test
 - [ ] T026 - Match `encoding/json`'s case-insensitive object-key fallback in the generated decoder
 - [ ] T027 - Match `encoding/json`'s top-level JSON `null` semantics (struct unchanged; slice, map and pointer set to nil)
 - [ ] T028 - Support `,omitempty` for non-string field kinds (numbers, booleans, slices, maps and pointers)
@@ -45,6 +44,7 @@ identifier.
 
 ### General
 
+- [X] T025 - Emit generator accessors against the public `json` package: re-export the binding helpers and add an external-module compile test
 - [X] T024 - Add GitHub community health files: Code of Conduct (Contributor Covenant v2.1), Contributing guide, issue templates, and a pull request template
 - [X] T023 - Increase test coverage to above 96%
 - [X] T022 - Rewrite README.md

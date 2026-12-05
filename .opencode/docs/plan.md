@@ -1166,3 +1166,95 @@ Phase 2 (semantics): T027, T026, T037. Phase 3 (expressiveness): T028, T032,
 T030, T031, T029. Phase 4 (perf + docs): T036, T039.
 
 **Branch.** `chore/register-t025-t039` (from `dev`).
+
+## 2026-12-05 — T025 executed: emit generator accessors against the public `json` package
+
+**Task & branch.** T025 — emit generator accessors against the public `json`
+package: re-export the binding helpers and add an external-module compile test.
+Branch `feature/t025-public-binding-helpers` (from `dev`) — not yet committed.
+
+**Problem (finding C1, adoption blocker).** `cmd/qi-json2-gen` emitted accessors
+importing `github.com/qi-lore/qi-json2/internal/{encode,decode,bind}`. Go forbids
+importing another module's `internal/` tree, so generated code could not compile
+for any external consumer; the golden fixture passed only because it lived inside
+the module.
+
+**What shipped.**
+
+- New root `bind.go` (package `json`): re-exports the 13 struct-binding helpers
+  (`WriteStringSlice`/`WriteBoolSlice`/`WriteInt64Slice`/`WriteUint64Slice`/
+  `WriteFloat64Slice`/`WriteStructSlice`, `ReadStringSlice`/`ReadBoolSlice`/
+  `ReadInt64Slice`/`ReadUint64Slice`/`ReadFloat64Slice`/`ReadStructSlice`,
+  `IfNotNull`) as one-line delegates over `internal/bind`, with signatures
+  expressed via the public `Writer`/`Reader`/`Marshaler`/`Unmarshaler` aliases
+  (identical types, no conversion).
+- `cmd/qi-json2-gen/main.go`: `emit()` now writes
+  `import json "github.com/qi-lore/qi-json2"` and references only public symbols;
+  no `/internal/` path is emitted. Package doc updated.
+- `cmd/qi-json2-gen/main_test.go`: new RED-first `TestGenerateUsesPublicPackage`
+  (asserts the public import and absence of `/internal/`). `coverage_test.go`
+  expected substrings updated `bind.` → `json.`.
+- `cmd/qi-json2-gen/example/{model_gen.go,item_gen.go}` regenerated to the public
+  import; `example/model.go` doc comment updated.
+- New nested module `compat/` (`module example.com/qi-json2-consumer`, `require` +
+  `replace` the library): `model.go`, generator-produced
+  `model_gen.go`/`item_gen.go`, and `compat_test.go` round-tripping through the
+  public facade with compile-time `json.Marshaler`/`json.Unmarshaler` assertions.
+  Its module path is deliberately **outside** `github.com/qi-lore/qi-json2/`, so
+  Go's internal rule denies it the library's `internal/` tree — it compiles only
+  if the generated accessors use the public package.
+- `Makefile`: `generate` now also regenerates `compat/`; new `external` target;
+  `.PHONY` updated.
+- `.github/workflows/ci.yml`: new `external` job running `make external`.
+
+**Decisions.** (1) Re-export the helpers on the public facade; `internal/` stays
+as-is (plan decision #1). (2) The guard is an external module whose path is
+outside the library module — the only test that catches this bug class. (3) Added
+`compat/` regeneration to `make generate` so the committed accessors stay in sync
+with the generator. (4) The `external` CI job does not need
+`GOEXPERIMENT=nojsonv2`.
+
+**TDD.** RED: the unit test failed pre-change (`generated source does not import
+the public package`) and `cd compat && go build ./...` failed with `use of
+internal package github.com/qi-lore/qi-json2/internal/bind not allowed`; both
+GREEN after.
+
+**Verification (TeamLead, independently re-run).** `make verify` passes
+(`0 issues`); `make external` / `compat` test + vet pass; `make generate`
+idempotent (hash-identical); `./scripts/check-forbidden-imports.sh` green;
+generated files contain no `/internal/`; `TestGenerateUsesPublicPackage` PASS;
+negative control confirms an external module importing `…/internal/bind` is denied
+(exit 1); CI YAML parses with jobs
+`verify, forbidden-imports, external, commit-message, branch-flow`; no
+Keeper-owned docs touched; `example/model.go` change is comment-only.
+
+## 2026-12-05 — Release v0.2.0 preparation
+
+**What.** Sixth release, tag `v0.2.0`, dated 2026-12-05. Minor release: the only
+change integrated into `dev` since `v0.1.4` is T025 (PR #24), a new public
+capability — the 13 struct-binding helpers (`WriteStringSlice`, `WriteBoolSlice`,
+`WriteInt64Slice`, `WriteUint64Slice`, `WriteFloat64Slice`, `WriteStructSlice`,
+`ReadStringSlice`, `ReadBoolSlice`, `ReadInt64Slice`, `ReadUint64Slice`,
+`ReadFloat64Slice`, `ReadStructSlice`, `IfNotNull`) are re-exported on the public
+`json` package, and `cmd/qi-json2-gen` now emits accessors that import only
+`github.com/qi-lore/qi-json2` instead of the module's
+`internal/{encode,decode,bind}` tree, so generated code now compiles for an
+external consumer. A nested external module (`compat/`, exercised by `make
+external` and a CI `external` job) guards external usability. Classified minor
+(not patch) because T025 adds new public API surface.
+
+**Docs.** `CHANGELOG.md`'s `[Unreleased]` was promoted to `[0.2.0] - 2026-12-05`
+with an `### Added` entry for the re-exported helpers and an `### Fixed` entry
+for the generator's public-only imports; an empty `[Unreleased]` section was
+reopened above it, and the compare links now read `v0.2.0...HEAD` with a new
+`[0.2.0]` link. `README.md` `## Version` reads `v0.2.0`. `.opencode/docs/tasks.md`
+already marks T025 completed.
+
+**Branch.** Prepared on the short-lived branch `chore/release-v0.2.0` (from
+`dev`), not directly on `dev`, because the `protect-main-dev` ruleset makes `dev`
+PR-protected; it opens a pull request **into `dev`**.
+
+**Consistency.** Documentation-only; no code touched; `make verify` unaffected.
+
+**Note.** Committing, the `dev` → `main` pull request, and tagging the merge
+commit belong to the TeamLead's release flow; the merge itself is the user's.
