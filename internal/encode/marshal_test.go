@@ -122,8 +122,8 @@ func TestMarshalWrapsEncodeError(t *testing.T) {
 	if !errors.As(err, &me) {
 		t.Fatalf("Marshal: got %T (%v), want *MarshalerError", err, err)
 	}
-	if me.Type != nil {
-		t.Fatalf("Type = %v, want nil", me.Type)
+	if me.Type != "" {
+		t.Fatalf("Type = %v, want empty", me.Type)
 	}
 	if got := me.Unwrap(); got != errTest {
 		t.Fatalf("Unwrap = %v, want %v", got, errTest)

@@ -4,7 +4,7 @@
 package json
 
 import (
-	"fmt"
+	"errors"
 	"strconv"
 
 	"github.com/qi-lore/qi-json2/internal/decode"
@@ -56,7 +56,7 @@ func (n Number) Int64() (int64, error) {
 // is not a valid JSON number is an error.
 func (n Number) EncodeJSON(w *Writer) error {
 	if !validNumber(string(n)) {
-		return fmt.Errorf("invalid number literal %q", string(n))
+		return errors.New("invalid number literal " + strconv.Quote(string(n)))
 	}
 	return w.WriteRaw([]byte(n))
 }

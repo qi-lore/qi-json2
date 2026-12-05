@@ -3,17 +3,15 @@
 // the core importing the facade (which would be an import cycle).
 package encode
 
-import "fmt"
-
 // MarshalerError represents an error from calling a Marshaler's EncodeJSON
 // method.
 //
-// Type is the Go type of the value whose method failed, held as any so the field
-// does not force reflection into the exported surface. The reflection-free API
-// leaves it nil, and the message then omits the "for type" clause. sourceFunc
-// records which method was called ("EncodeJSON").
+// Type is the Go type name of the value whose method failed, held as a string so
+// the exported surface never forces reflection into the runtime (constitution
+// VI). The reflection-free API leaves it empty, and the message then omits the
+// "for type" clause. sourceFunc records which method was called ("EncodeJSON").
 type MarshalerError struct {
-	Type any
+	Type string
 	Err  error
 
 	sourceFunc string
@@ -25,13 +23,15 @@ func (e *MarshalerError) Error() string {
 	if srcFunc == "" {
 		srcFunc = "EncodeJSON"
 	}
-	if e.Type == nil {
+	if e.Type == "" {
 		return "json: error calling " + srcFunc + ": " + e.Err.Error()
 	}
 	return "json: error calling " + srcFunc +
-		" for type " + fmt.Sprint(e.Type) +
+		" for type " + e.Type +
 		": " + e.Err.Error()
 }
 
 // Unwrap returns the underlying error.
-func (e *MarshalerError) Unwrap() error { return e.Err }
+func (e *MarshalerError) Unwrap() error {
+	return e.Err
+}

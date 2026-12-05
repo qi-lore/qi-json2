@@ -11,22 +11,6 @@ import (
 	"github.com/qi-lore/qi-json2/internal/decode"
 )
 
-// namedStringer is a fmt.Stringer used to drive typeString's Stringer branch.
-type namedStringer struct{ name string }
-
-func (n namedStringer) String() string { return n.name }
-
-// TestTypeString pins both arms of typeString: a fmt.Stringer is rendered by
-// its String method and any other value by fmt.Sprint.
-func TestTypeString(t *testing.T) {
-	if got := typeString(namedStringer{name: "Widget"}); got != "Widget" {
-		t.Fatalf("typeString(Stringer) = %q, want %q", got, "Widget")
-	}
-	if got := typeString(7); got != "7" {
-		t.Fatalf("typeString(int) = %q, want %q", got, "7")
-	}
-}
-
 // TestUnmarshalTypeErrorError pins both message forms: the struct-field form
 // when Struct/Field are set and the plain form otherwise.
 func TestUnmarshalTypeErrorError(t *testing.T) {

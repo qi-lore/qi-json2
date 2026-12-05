@@ -32,7 +32,6 @@ identifier.
 - [ ] T031 - Add embedded-field (promotion) support to the generator
 - [ ] T032 - Add the `,string` struct-tag option to the generator
 - [ ] T033 - Unify the JSON grammar into one scanner backing both `Valid` and the `Tokenizer`
-- [ ] T034 - Remove `fmt` from the shipped runtime so no `reflect` is linked, and make the error `Type` fields `string`
 - [ ] T035 - Enforce `encoding/json`'s 10000-level nesting-depth limit in the scanner
 - [ ] T036 - Reduce streaming `Decoder` allocations: reuse the `Tokenizer` and remove the double parse
 - [ ] T037 - Populate `UnmarshalTypeError.Struct` and `Field` like `encoding/json`
@@ -42,6 +41,7 @@ identifier.
 
 ### General
 
+- [X] T034 - Remove `fmt` from the shipped runtime so no `reflect` is linked, and make the error `Type` fields `string`
 - [X] T026 - Match `encoding/json`'s case-insensitive object-key fallback in the generated decoder
 - [X] T038 - Keep the shipped module at Go 1.24.0 and scope `GOEXPERIMENT=nojsonv2` to the bench target
 - [X] T025 - Emit generator accessors against the public `json` package: re-export the binding helpers and add an external-module compile test
