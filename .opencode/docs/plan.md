@@ -1345,3 +1345,23 @@ flake on shared runners. A policy decision for the TeamLead/user.
 **Note.** The stale `README.md` coverage badge (97.0% vs the measured 96.0%) is a pre-existing documentation inconsistency, out of T034's scope; it belongs to the T039 README rewrite.
 
 **CI rework (first push was red).** The first push (commit `74909c5`) failed two CI jobs. `verify` failed because `internal/encode/errors.go` carried a stray trailing blank line that Go 1.24's `gofmt` strips (the local run used Go 1.27, where the file was clean); the blank line was removed and the file is now `gofmt`-clean under both 1.24 and 1.27. `forbidden-imports` failed because the job ran on Go 1.24.x, whose standard library itself links `reflect` (`encoding/base64` → `encoding/binary` → `reflect`), so the new transitive/link checks flagged the stdlib rather than our code; the job was re-pinned to Go 1.27.x and a toolchain probe was added to the guard so it reports this condition plainly instead of producing false positives. Both fixes are folded into the task branch commit, which was force-pushed with lease.
+
+## 2026-12-06 — Sync the planned task order with the remediation phases
+
+**Decision.** The `## Planned` section of `.opencode/docs/tasks.md` is reordered to
+follow the execution order fixed in the 2026-12-05 remediation entry (Phase 1
+unblock + hygiene → Phase 2 semantics → Phase 3 expressiveness → Phase 4
+performance + docs) and grouped under matching phase headings, so the registry and
+the plan agree on which task is next.
+
+**Rationale.** `tasks.md` listed the planned tasks in numeric order, so the next
+task read as T027 while the plan's order makes T033 next. The plan is the source of
+execution order.
+
+**Actions.** Reordered the planned list (T033, T035, T027, T037, T028, T032, T030,
+T031, T029, T036, T039) and added Phase 1–4 headings. No task ID was added,
+retired or renumbered, and no task status changed.
+
+**Branch.** `chore/sync-task-order` (from `dev`).
+
+List of tasks: (none — documentation sync).

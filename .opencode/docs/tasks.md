@@ -23,18 +23,27 @@ identifier.
 
 ## Planned
 
-### General
+### Phase 1 — Unblock & hygiene
 
-- [ ] T027 - Match `encoding/json`'s top-level JSON `null` semantics (struct unchanged; slice, map and pointer set to nil)
-- [ ] T028 - Support `,omitempty` for non-string field kinds (numbers, booleans, slices, maps and pointers)
-- [ ] T029 - Add `map` support to the encoder and decoder cores and the generator
-- [ ] T030 - Add pointer-field support to the binding layer and the generator
-- [ ] T031 - Add embedded-field (promotion) support to the generator
-- [ ] T032 - Add the `,string` struct-tag option to the generator
 - [ ] T033 - Unify the JSON grammar into one scanner backing both `Valid` and the `Tokenizer`
 - [ ] T035 - Enforce `encoding/json`'s 10000-level nesting-depth limit in the scanner
-- [ ] T036 - Reduce streaming `Decoder` allocations: reuse the `Tokenizer` and remove the double parse
+
+### Phase 2 — Semantics
+
+- [ ] T027 - Match `encoding/json`'s top-level JSON `null` semantics (struct unchanged; slice, map and pointer set to nil)
 - [ ] T037 - Populate `UnmarshalTypeError.Struct` and `Field` like `encoding/json`
+
+### Phase 3 — Expressiveness
+
+- [ ] T028 - Support `,omitempty` for non-string field kinds (numbers, booleans, slices, maps and pointers)
+- [ ] T032 - Add the `,string` struct-tag option to the generator
+- [ ] T030 - Add pointer-field support to the binding layer and the generator
+- [ ] T031 - Add embedded-field (promotion) support to the generator
+- [ ] T029 - Add `map` support to the encoder and decoder cores and the generator
+
+### Phase 4 — Performance & docs
+
+- [ ] T036 - Reduce streaming `Decoder` allocations: reuse the `Tokenizer` and remove the double parse
 - [ ] T039 - Rewrite README for the compile-time, reflection-free model with a generator-first framing
 
 ## Completed
