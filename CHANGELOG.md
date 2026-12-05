@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+### Added
+
+- Public re-exports of the struct-binding helpers (`WriteStringSlice`,
+  `WriteBoolSlice`, `WriteInt64Slice`, `WriteUint64Slice`, `WriteFloat64Slice`,
+  `WriteStructSlice`, `ReadStringSlice`, `ReadBoolSlice`, `ReadInt64Slice`,
+  `ReadUint64Slice`, `ReadFloat64Slice`, `ReadStructSlice`, `IfNotNull`) on the
+  `json` package, as thin delegates over `internal/bind`.
+
+### Fixed
+
+- The build-time generator (`cmd/qi-json2-gen`) now emits accessors that import
+  only the public `github.com/qi-lore/qi-json2` package instead of the module's
+  `internal/{encode,decode,bind}` tree. Generated code previously could not
+  compile for an external consumer, because Go forbids importing another
+  module's `internal/` tree. A nested external module (`compat/`, exercised by
+  `make external` and a CI job) now guards that generated accessors compile and
+  round-trip outside the library module.
+
 ## [0.1.4] - 2026-12-05
 
 ### Added
@@ -76,7 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comparable to `mailru/easyjson`, with decode allocations at or below
   `encoding/json`.
 
-[Unreleased]: https://github.com/qi-lore/qi-json2/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/qi-lore/qi-json2/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/qi-lore/qi-json2/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/qi-lore/qi-json2/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/qi-lore/qi-json2/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/qi-lore/qi-json2/compare/v0.1.1...v0.1.2
