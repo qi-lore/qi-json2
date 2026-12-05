@@ -69,7 +69,30 @@ func (x *Item) DecodeJSON(r *json.Reader) error {
 				return readErr
 			})
 		default:
-			err = r.Skip()
+			switch string(json.FoldKey(key)) {
+			case "SKU":
+				err = json.IfNotNull(r, func(r *json.Reader) error {
+					var readErr error
+					x.SKU, readErr = r.ReadString()
+					return readErr
+				})
+			case "QTY":
+				err = json.IfNotNull(r, func(r *json.Reader) error {
+					var readErr error
+					var n int64
+					n, readErr = r.ReadInt()
+					x.Qty = int(n)
+					return readErr
+				})
+			case "PRICE":
+				err = json.IfNotNull(r, func(r *json.Reader) error {
+					var readErr error
+					x.Price, readErr = r.ReadFloat64()
+					return readErr
+				})
+			default:
+				err = r.Skip()
+			}
 		}
 		if err != nil {
 			return err

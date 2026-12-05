@@ -30,6 +30,8 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+
+	"github.com/qi-lore/qi-json2/internal/bind"
 )
 
 func main() {
@@ -401,11 +403,57 @@ func emitDecode(b *bytes.Buffer, typeName string, fields []field) {
 		fmt.Fprintf(b, "\t\tcase %q:\n", f.jsonName)
 		emitDecodeCase(b, "\t\t\t", f)
 	}
-	b.WriteString("\t\tdefault:\n\t\t\terr = r.Skip()\n")
+	emitDecodeDefault(b, fields)
 	b.WriteString("\t\t}\n")
 	b.WriteString("\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n")
 	b.WriteString("\t}\n")
 	b.WriteString("\treturn r.EndObject()\n}\n")
+}
+
+// emitDecodeDefault renders the decoder switch's default arm: encoding/json v1's
+// case-insensitive object-key fallback. It folds the incoming key with
+// json.FoldKey and dispatches on the folded name; the first declared field whose
+// folded name equals the folded key wins, mirroring encoding/json's
+// byFoldedName. Every exact name is handled by the enclosing switch, so a folded
+// match is reached only when the key is not byte-equal to any field name.
+func emitDecodeDefault(b *bytes.Buffer, fields []field) {
+	folded := foldedFields(fields)
+	if len(folded) == 0 {
+		b.WriteString("\t\tdefault:\n\t\t\terr = r.Skip()\n")
+		return
+	}
+	b.WriteString("\t\tdefault:\n")
+	b.WriteString("\t\t\tswitch string(json.FoldKey(key)) {\n")
+	for _, ff := range folded {
+		fmt.Fprintf(b, "\t\t\tcase %q:\n", ff.foldedName)
+		emitDecodeCase(b, "\t\t\t\t", ff.field)
+	}
+	b.WriteString("\t\t\tdefault:\n\t\t\t\terr = r.Skip()\n")
+	b.WriteString("\t\t\t}\n")
+}
+
+// foldedField is a field paired with the folded form of its JSON name.
+type foldedField struct {
+	foldedName string
+	field      field
+}
+
+// foldedFields returns the fields in declaration order keyed by folded JSON
+// name, keeping only the first field for a folded name that collides. The order —
+// and so the precedence — matches encoding/json, which also lets the first folded
+// match win.
+func foldedFields(fields []field) []foldedField {
+	var out []foldedField
+	seen := make(map[string]bool, len(fields))
+	for _, f := range fields {
+		name := string(bind.FoldKey([]byte(f.jsonName)))
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		out = append(out, foldedField{foldedName: name, field: f})
+	}
+	return out
 }
 
 // emitDecodeCase renders one switch case: a scalar through json.IfNotNull, a

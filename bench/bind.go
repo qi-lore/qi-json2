@@ -78,7 +78,18 @@ func (it *bindItem) DecodeJSON(r *decode.Reader) error {
 		case "price":
 			it.Price, err = r.ReadFloat64()
 		default:
-			err = r.Skip()
+			switch string(bind.FoldKey(key)) {
+			case "SKU":
+				it.SKU, err = r.ReadString()
+			case "QTY":
+				var n int64
+				n, err = r.ReadInt()
+				it.Qty = int(n)
+			case "PRICE":
+				it.Price, err = r.ReadFloat64()
+			default:
+				err = r.Skip()
+			}
 		}
 		if err != nil {
 			return err
@@ -195,7 +206,38 @@ func (m *bindMessage) DecodeJSON(r *decode.Reader) error {
 		case "note":
 			m.Note, err = r.ReadString()
 		default:
-			err = r.Skip()
+			switch string(bind.FoldKey(key)) {
+			case "ID":
+				m.ID, err = r.ReadInt()
+			case "NAME":
+				m.Name, err = r.ReadString()
+			case "EMAIL":
+				m.Email, err = r.ReadString()
+			case "ACTIVE":
+				m.Active, err = r.ReadBool()
+			case "SCORE":
+				m.Score, err = r.ReadFloat64()
+			case "TAGS":
+				m.Tags, err = bind.ReadStringSlice(r)
+			case "ITEMS":
+				err = bind.ReadStructSlice(r,
+					func(null bool) {
+						if null {
+							m.Items = nil
+						} else {
+							m.Items = make([]Item, 0, sliceInitCap)
+						}
+					},
+					func() decode.Unmarshaler {
+						m.Items = append(m.Items, Item{})
+						return (*bindItem)(&m.Items[len(m.Items)-1])
+					},
+				)
+			case "NOTE":
+				m.Note, err = r.ReadString()
+			default:
+				err = r.Skip()
+			}
 		}
 		if err != nil {
 			return err
@@ -257,7 +299,18 @@ func (s *bindSmall) DecodeJSON(r *decode.Reader) error {
 		case "c":
 			s.C, err = r.ReadBool()
 		default:
-			err = r.Skip()
+			switch string(bind.FoldKey(key)) {
+			case "A":
+				var n int64
+				n, err = r.ReadInt()
+				s.A = int(n)
+			case "B":
+				s.B, err = r.ReadString()
+			case "C":
+				s.C, err = r.ReadBool()
+			default:
+				err = r.Skip()
+			}
 		}
 		if err != nil {
 			return err

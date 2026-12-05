@@ -90,6 +90,29 @@ func TestModelDecodeNullSlices(t *testing.T) {
 	}
 }
 
+// TestModelDecodeCaseInsensitiveKey pins encoding/json v1's case-insensitive
+// object-key fallback in the generated decoder: a key that differs from a field's
+// JSON name only in letter case still populates the field.
+func TestModelDecodeCaseInsensitiveKey(t *testing.T) {
+	var m Model
+	doc := `{"ID":7,"NAME":"Ada","ACTIVE":true,"SCORE":1.5,"TAGS":["x"],"ITEMS":[{"SKU":"A","QTY":2,"PRICE":1}],"NOTE":"n"}`
+	if err := m.DecodeJSON(decode.NewReader([]byte(doc))); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	want := Model{
+		ID:     7,
+		Name:   "Ada",
+		Active: true,
+		Score:  1.5,
+		Tags:   []string{"x"},
+		Items:  []Item{{SKU: "A", Qty: 2, Price: 1}},
+		Note:   "n",
+	}
+	if !modelsEqual(m, want) {
+		t.Fatalf("folded-key decode:\n got %+v\nwant %+v", m, want)
+	}
+}
+
 // TestModelDecodeNullScalarPreserved pins encoding/json's v1 null-vs-zero rule
 // through the binding: a JSON null for the scalar id leaves a pre-populated
 // target unchanged, while a value is decoded.
