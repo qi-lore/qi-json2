@@ -2,14 +2,10 @@
 
 package example
 
-import (
-	"github.com/qi-lore/qi-json2/internal/bind"
-	"github.com/qi-lore/qi-json2/internal/decode"
-	"github.com/qi-lore/qi-json2/internal/encode"
-)
+import json "github.com/qi-lore/qi-json2"
 
-// EncodeJSON implements encode.Marshaler for *Item.
-func (x *Item) EncodeJSON(w *encode.Writer) error {
+// EncodeJSON implements json.Marshaler for *Item.
+func (x *Item) EncodeJSON(w *json.Writer) error {
 	if err := w.BeginObject(); err != nil {
 		return err
 	}
@@ -34,8 +30,8 @@ func (x *Item) EncodeJSON(w *encode.Writer) error {
 	return w.EndObject()
 }
 
-// DecodeJSON implements decode.Unmarshaler for *Item.
-func (x *Item) DecodeJSON(r *decode.Reader) error {
+// DecodeJSON implements json.Unmarshaler for *Item.
+func (x *Item) DecodeJSON(r *json.Reader) error {
 	if err := r.BeginObject(); err != nil {
 		return err
 	}
@@ -53,13 +49,13 @@ func (x *Item) DecodeJSON(r *decode.Reader) error {
 		}
 		switch string(key) {
 		case "sku":
-			err = bind.IfNotNull(r, func(r *decode.Reader) error {
+			err = json.IfNotNull(r, func(r *json.Reader) error {
 				var readErr error
 				x.SKU, readErr = r.ReadString()
 				return readErr
 			})
 		case "qty":
-			err = bind.IfNotNull(r, func(r *decode.Reader) error {
+			err = json.IfNotNull(r, func(r *json.Reader) error {
 				var readErr error
 				var n int64
 				n, readErr = r.ReadInt()
@@ -67,7 +63,7 @@ func (x *Item) DecodeJSON(r *decode.Reader) error {
 				return readErr
 			})
 		case "price":
-			err = bind.IfNotNull(r, func(r *decode.Reader) error {
+			err = json.IfNotNull(r, func(r *json.Reader) error {
 				var readErr error
 				x.Price, readErr = r.ReadFloat64()
 				return readErr
