@@ -94,13 +94,13 @@ var (
 
 // Exported error-type field shapes.
 var (
-	_ any    = json.MarshalerError{}.Type
+	_ string = json.MarshalerError{}.Type
 	_ error  = json.MarshalerError{}.Err
 	_ string = json.UnmarshalTypeError{}.Value
-	_ any    = json.UnmarshalTypeError{}.Type
+	_ string = json.UnmarshalTypeError{}.Type
 	_ int64  = json.UnmarshalTypeError{}.Offset
 	_ string = json.UnmarshalTypeError{}.Struct
 	_ string = json.UnmarshalTypeError{}.Field
 	_ int64  = json.SyntaxError{}.Offset
-	_ any    = json.InvalidUnmarshalError{}.Type
+	_ string = json.InvalidUnmarshalError{}.Type
 )

@@ -1322,3 +1322,26 @@ flake on shared runners. A policy decision for the TeamLead/user.
 **Verification.** `make verify` passes (`0 issues`); `make bench` passes (parity gate plus comparative benchmarks; no ns/op or allocs/op regression — decode bind Message 1417 vs 3578 ns/op, 13 vs 24 allocs); `TestFoldMatchesEncodingJSON` (10 subtests) and `TestParityGate`/`NegativeControl` PASS in `bench/`; `make generate` idempotent; `go test ./... -race` passes; `scripts/check-forbidden-imports.sh` green; `make external` (`compat/`) passes.
 
 **Deviation.** The transitive `reflect` in `internal/bind`'s dependency graph is pre-existing (`fmt` in `internal/encode/errors.go`), the known T034 item; T026 adds no forbidden import.
+
+## 2026-12-05 — T034 executed: remove `fmt` from the runtime and make the error `Type` fields `string`
+
+**Task & branch.** T034. Branch `chore/t034-remove-fmt-reflect` (from `dev`) — not yet committed.
+
+**Problem.** Constitution §VI forbids `reflect` in the shipped runtime, but it was enforced only at the direct-import level. `fmt` (used by `internal/encode/errors.go`, `internal/json/errors.go`, `internal/json/decode.go`) transitively links `reflect` via `internal/fmtsort`, so the runtime linked reflection despite passing the direct-import guard. The public error `Type` fields were held as `any` only to avoid declaring a concrete type.
+
+**What shipped.**
+
+- `internal/encode/errors.go`: `MarshalerError.Type` `any` → `string`; `Error()` gates on `e.Type == ""`; `fmt` dropped.
+- `internal/json/errors.go`: `UnmarshalTypeError.Type` and `InvalidUnmarshalError.Type` `any` → `string`; the `typeString` helper deleted; `fmt` dropped.
+- `internal/json/decode.go`: `Number.EncodeJSON`'s invalid-literal error is now `errors.New("invalid number literal " + strconv.Quote(string(n)))` (byte-identical output); `fmt` dropped.
+- Tests: `api_test.go` shape assertions `any` → `string`; `internal/encode/marshal_test.go` `Type != nil` → `!= ""`; the now-dead `typeString` coverage test deleted.
+- `scripts/check-forbidden-imports.sh`: kept the direct-import scan + allowlist; added a transitive-`reflect` check (`go list -deps` over every shipped package except the generator `cmd/qi-json2-gen`) and a link-time symbol check (new `scripts/linkcheck/main.go`, built by explicit path, inspected with `go tool nm` for retained `reflect.*` symbols).
+- `.github/workflows/ci.yml`: the `forbidden-imports` job now runs on Go 1.27.x (like `bench` and `external`), because the transitive/link checks are only meaningful on a toolchain whose standard library does not itself link `reflect` (on Go 1.24, `encoding/base64` → `encoding/binary` → `reflect`); the guard script fails with a clear message on an older toolchain.
+
+**Decision.** The error `Type` fields become `string` (a reflection-free library cannot produce a `reflect.Type`; the payload is a type name — the decode core already used `Target string`). This removes the last `fmt` consumer in the runtime.
+
+**Verification (TeamLead, independently re-run).** `make verify` passes (`0 issues`); `go test ./... -race` passes; whole-module coverage 96.0% (the `dev` baseline is also 96.0%, so no regression); no shipped package except `cmd/qi-json2-gen` has `reflect` in `go list -deps`; `fmt` remains only in the generator; the guard exits 0 on the fixed tree and 1 on both negative controls (blank `_ "fmt"` transitive import; blank `_ "reflect"` direct import); `make bench` passes with no regression; `make generate` is idempotent; `make external` passes; error messages are byte-identical to before.
+
+**Note.** The stale `README.md` coverage badge (97.0% vs the measured 96.0%) is a pre-existing documentation inconsistency, out of T034's scope; it belongs to the T039 README rewrite.
+
+**CI rework (first push was red).** The first push (commit `74909c5`) failed two CI jobs. `verify` failed because `internal/encode/errors.go` carried a stray trailing blank line that Go 1.24's `gofmt` strips (the local run used Go 1.27, where the file was clean); the blank line was removed and the file is now `gofmt`-clean under both 1.24 and 1.27. `forbidden-imports` failed because the job ran on Go 1.24.x, whose standard library itself links `reflect` (`encoding/base64` → `encoding/binary` → `reflect`), so the new transitive/link checks flagged the stdlib rather than our code; the job was re-pinned to Go 1.27.x and a toolchain probe was added to the guard so it reports this condition plainly instead of producing false positives. Both fixes are folded into the task branch commit, which was force-pushed with lease.

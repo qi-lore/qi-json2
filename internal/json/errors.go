@@ -12,7 +12,6 @@ package json
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/qi-lore/qi-json2/internal/decode"
 	"github.com/qi-lore/qi-json2/internal/encode"
@@ -25,25 +24,15 @@ import (
 // still matches an error produced by Marshal.
 type MarshalerError = encode.MarshalerError
 
-// typeString renders an error's Type field. The field holds a type name string
-// in the reflection-free API; a fmt.Stringer is also accepted so a caller that
-// fills Type with a richer value still gets a readable message.
-func typeString(t any) string {
-	if s, ok := t.(interface{ String() string }); ok {
-		return s.String()
-	}
-	return fmt.Sprint(t)
-}
-
 // UnmarshalTypeError describes a JSON value that was not appropriate for a value
 // of a specific Go type.
 //
-// Type names the Go type the caller asked for, held as any so the field does not
-// force reflection into the exported surface; the decode core fills it with the
-// target type name (for example "int64").
+// Type is the name of the Go type the caller asked for, held as a string so the
+// exported surface never forces reflection into the runtime (constitution VI);
+// the decode core fills it with the target type name (for example "int64").
 type UnmarshalTypeError struct {
 	Value  string
-	Type   any
+	Type   string
 	Offset int64
 	Struct string
 	Field  string
@@ -53,9 +42,9 @@ type UnmarshalTypeError struct {
 func (e *UnmarshalTypeError) Error() string {
 	if e.Struct != "" || e.Field != "" {
 		return "json: cannot unmarshal " + e.Value + " into Go struct field " +
-			e.Struct + "." + e.Field + " of type " + typeString(e.Type)
+			e.Struct + "." + e.Field + " of type " + e.Type
 	}
-	return "json: cannot unmarshal " + e.Value + " into Go value of type " + typeString(e.Type)
+	return "json: cannot unmarshal " + e.Value + " into Go value of type " + e.Type
 }
 
 // SyntaxError is a description of a JSON syntax error. Offset is the 1-based
@@ -72,18 +61,19 @@ func (e *SyntaxError) Error() string { return e.msg }
 // InvalidUnmarshalError describes an invalid argument passed to Unmarshal or
 // Decoder.Decode. (The argument must be a non-nil Unmarshaler.)
 //
-// Type is held as any so the field does not force reflection into the exported
-// surface; it is nil for the reflection-free API.
+// Type is the name of the offending Go type, held as a string so the field does
+// not force reflection into the runtime (constitution VI); it is empty for the
+// reflection-free API.
 type InvalidUnmarshalError struct {
-	Type any
+	Type string
 }
 
 // Error implements the error interface.
 func (e *InvalidUnmarshalError) Error() string {
-	if e.Type == nil {
+	if e.Type == "" {
 		return "json: Unmarshal(nil)"
 	}
-	return "json: Unmarshal(non-pointer " + typeString(e.Type) + ")"
+	return "json: Unmarshal(non-pointer " + e.Type + ")"
 }
 
 // mapError translates an error from the decode core into its public form: a

@@ -26,7 +26,10 @@
 # The shipped module declares go 1.24 and needs no GOEXPERIMENT, so `verify` runs
 # on 1.24.x. Only the nested bench/ module pins the classic encoding/json (v1)
 # contract via GOEXPERIMENT=nojsonv2, which requires a toolchain that knows that
-# experiment, so `bench` runs on 1.27.x. The `external` job also runs on 1.27.x.
+# experiment, so `bench` runs on 1.27.x. The `external` and `forbidden-imports`
+# jobs also run on 1.27.x: the forbidden-imports transitive/link checks are only
+# meaningful on a toolchain whose standard library does not itself link reflect
+# (on Go 1.24, encoding/base64 -> encoding/binary -> reflect).
 
 name: CI
 
@@ -92,6 +95,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+          cache: true
 
       - name: Enforce the import boundary (constitution V, VI)
         run: ./scripts/check-forbidden-imports.sh
