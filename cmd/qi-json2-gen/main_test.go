@@ -27,6 +27,7 @@ func TestGenerateGolden(t *testing.T) {
 	}{
 		{"Model", "model_gen.go"},
 		{"Item", "item_gen.go"},
+		{"Fold", "fold_gen.go"},
 	} {
 		t.Run(tc.typeName, func(t *testing.T) {
 			got, err := generate(filepath.Join(fixtureDir, "model.go"), tc.typeName)
@@ -64,6 +65,39 @@ func TestGenerateUsesPublicPackage(t *testing.T) {
 	}
 	if strings.Contains(out, "/internal/") {
 		t.Errorf("generated source imports an internal package:\n%s", out)
+	}
+}
+
+// TestGenerateFoldFallback pins that the generated decoder carries
+// encoding/json v1's case-insensitive object-key fallback: the outer switch has
+// the exact names and its default dispatches through json.FoldKey(key), whose
+// cases are the folded names. The first declared field wins a folded collision,
+// so the later "ID" field's folded case is not emitted.
+func TestGenerateFoldFallback(t *testing.T) {
+	const src = "package example\n\ntype T struct {\n" +
+		"\tID    int64  `json:\"id\"`\n" +
+		"\tUpper int64  `json:\"ID\"`\n" +
+		"\tName  string `json:\"name\"`\n" +
+		"}\n"
+	got, err := generateSource("src.go", []byte(src), "T")
+	if err != nil {
+		t.Fatalf("generateSource: %v", err)
+	}
+	out := string(got)
+	for _, want := range []string{
+		"switch string(json.FoldKey(key)) {",
+		`case "id":`,
+		`case "ID":`,
+		`case "NAME":`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("generated decoder missing %q:\n%s", want, out)
+		}
+	}
+	// The folded "ID" case is emitted once, mapped to the first declared field;
+	// the second field tagged json:"ID" does not add a second folded case.
+	if n := strings.Count(out, `case "ID":`); n != 2 { // one exact (Upper) + one folded (ID)
+		t.Errorf("want 2 `case \"ID\":` labels (exact + folded), got %d:\n%s", n, out)
 	}
 }
 

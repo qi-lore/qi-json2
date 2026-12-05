@@ -121,7 +121,56 @@ func (x *Model) DecodeJSON(r *json.Reader) error {
 				return readErr
 			})
 		default:
-			err = r.Skip()
+			switch string(json.FoldKey(key)) {
+			case "ID":
+				err = json.IfNotNull(r, func(r *json.Reader) error {
+					var readErr error
+					x.ID, readErr = r.ReadInt()
+					return readErr
+				})
+			case "NAME":
+				err = json.IfNotNull(r, func(r *json.Reader) error {
+					var readErr error
+					x.Name, readErr = r.ReadString()
+					return readErr
+				})
+			case "ACTIVE":
+				err = json.IfNotNull(r, func(r *json.Reader) error {
+					var readErr error
+					x.Active, readErr = r.ReadBool()
+					return readErr
+				})
+			case "SCORE":
+				err = json.IfNotNull(r, func(r *json.Reader) error {
+					var readErr error
+					x.Score, readErr = r.ReadFloat64()
+					return readErr
+				})
+			case "TAGS":
+				x.Tags, err = json.ReadStringSlice(r)
+			case "ITEMS":
+				err = json.ReadStructSlice(r,
+					func(null bool) {
+						if null {
+							x.Items = nil
+						} else {
+							x.Items = make([]Item, 0, 4)
+						}
+					},
+					func() json.Unmarshaler {
+						x.Items = append(x.Items, Item{})
+						return &x.Items[len(x.Items)-1]
+					},
+				)
+			case "NOTE":
+				err = json.IfNotNull(r, func(r *json.Reader) error {
+					var readErr error
+					x.Note, readErr = r.ReadString()
+					return readErr
+				})
+			default:
+				err = r.Skip()
+			}
 		}
 		if err != nil {
 			return err

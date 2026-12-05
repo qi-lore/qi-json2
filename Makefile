@@ -38,6 +38,7 @@ race: ## Run the test suite with the race detector
 generate: ## Regenerate the fixture accessors with the build-time generator
 	$(GO) run ./cmd/qi-json2-gen -src cmd/qi-json2-gen/example/model.go -type Item -out cmd/qi-json2-gen/example/item_gen.go
 	$(GO) run ./cmd/qi-json2-gen -src cmd/qi-json2-gen/example/model.go -type Model -out cmd/qi-json2-gen/example/model_gen.go
+	$(GO) run ./cmd/qi-json2-gen -src cmd/qi-json2-gen/example/model.go -type Fold -out cmd/qi-json2-gen/example/fold_gen.go
 	$(GO) run ./cmd/qi-json2-gen -src compat/model.go -type Item -out compat/item_gen.go
 	$(GO) run ./cmd/qi-json2-gen -src compat/model.go -type Model -out compat/model_gen.go
 

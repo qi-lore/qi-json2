@@ -1303,3 +1303,22 @@ flake on shared runners. A policy decision for the TeamLead/user.
 
 **Docs.** Corrected the stale "exported by the root `Makefile`" phrasing in
 `bench/README.md` and `docs/benchmarks.md`.
+
+## 2026-12-05 — T026 executed: case-insensitive object-key fallback in the generated decoder
+
+**Task & branch.** T026 — match `encoding/json`'s case-insensitive object-key fallback in the generated decoder. Branch `feature/t026-case-insensitive-key-fallback` (from `dev`) — not yet committed.
+
+**Problem.** `encoding/json` v1 dispatches an object member by exact name first, then by a case-insensitive folded match; the generated decoder emitted only `switch string(key)` with `default: r.Skip()`, so `{"ID":7}` decoded to the zero value for a field tagged `json:"id"`.
+
+**What shipped.**
+- New `internal/bind/fold.go`: `FoldKey([]byte) []byte`, a line-for-line mirror of `encoding/json` v1's `foldName` (ASCII `a`–`z` → `A`–`Z`; a non-ASCII rune folded to the smallest rune in its `unicode.SimpleFold` orbit — the Unicode simple fold, not `unicode.ToLower`). Re-exported on the public `json` package (`bind.go`) so generated code still imports only `github.com/qi-lore/qi-json2` (T025).
+- `cmd/qi-json2-gen` (`emitDecode`): the decoder now emits the exact-name switch and, in its `default`, a nested `switch string(json.FoldKey(key))` over the folded field names. Exact (byte-equal) matches win; the first declared field wins a folded collision (mirroring `encoding/json`'s `foldedNameIndex`); unmatched keys still `r.Skip()`. The generator folds field names with the same `bind.FoldKey`, so generator and runtime cannot diverge.
+- Tests: generated-runtime gate (`cmd/qi-json2-gen/example/fold_test.go` plus a `Fold` fixture), generator structural test (`TestGenerateFoldFallback`), helper unit (`internal/bind/fold_test.go`), and the differential gate vs `encoding/json` v1 in the non-shipped `bench/` carve-out (`bench/fold_test.go`). Fixtures and `compat/` regenerated; `make generate` idempotent.
+
+**Decision — the folding rule is `unicode.SimpleFold`, pinned against GOROOT.** The rule must make `FoldKey(x) == FoldKey(y)` exactly when `bytes.EqualFold(x, y)`; the generator and runtime share one implementation. The differential test pins the Kelvin sign (U+212A → "K", matches) and U+0130 (folds to itself, no match), which distinguishes it from `unicode.ToLower`.
+
+**Non-generic, reflection-free (§XII).** The fallback is generated compile-time code plus a non-generic helper; no v1 `Field[T]`/`Schema[T]` runtime binding table. No `reflect`/`unsafe`/`encoding/json` in the shipped module.
+
+**Verification.** `make verify` passes (`0 issues`); `make bench` passes (parity gate plus comparative benchmarks; no ns/op or allocs/op regression — decode bind Message 1417 vs 3578 ns/op, 13 vs 24 allocs); `TestFoldMatchesEncodingJSON` (10 subtests) and `TestParityGate`/`NegativeControl` PASS in `bench/`; `make generate` idempotent; `go test ./... -race` passes; `scripts/check-forbidden-imports.sh` green; `make external` (`compat/`) passes.
+
+**Deviation.** The transitive `reflect` in `internal/bind`'s dependency graph is pre-existing (`fmt` in `internal/encode/errors.go`), the known T034 item; T026 adds no forbidden import.

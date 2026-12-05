@@ -76,3 +76,10 @@ func ReadStructSlice(r *Reader, reset func(null bool), elem func() Unmarshaler) 
 // null semantics for a non-pointer scalar or struct member. read must read
 // exactly one JSON value.
 func IfNotNull(r *Reader, read func(r *Reader) error) error { return bind.IfNotNull(r, read) }
+
+// FoldKey returns the case-folded form of a JSON object key. It is the rule
+// behind the generated decoders' case-insensitive object-key fallback: a decoder
+// dispatches a folded key that did not match any field name exactly by switching
+// on FoldKey(key). For every pair of keys x and y, FoldKey(x) equals FoldKey(y)
+// exactly when bytes.EqualFold(x, y). See internal/bind for the folding rule.
+func FoldKey(key []byte) []byte { return bind.FoldKey(key) }

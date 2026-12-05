@@ -83,7 +83,16 @@ func (it *item) DecodeJSON(r *decode.Reader) error {
 		case "price":
 			it.Price, err = r.ReadFloat64()
 		default:
-			err = r.Skip()
+			switch string(FoldKey(key)) {
+			case "SKU":
+				it.SKU, err = r.ReadString()
+			case "QTY":
+				it.Qty, err = r.ReadInt()
+			case "PRICE":
+				it.Price, err = r.ReadFloat64()
+			default:
+				err = r.Skip()
+			}
 		}
 		if err != nil {
 			return err
@@ -195,7 +204,40 @@ func (m *record) DecodeJSON(r *decode.Reader) error {
 		case "note":
 			m.Note, err = r.ReadString()
 		default:
-			err = r.Skip()
+			switch string(FoldKey(key)) {
+			case "ID":
+				err = IfNotNull(r, func(r *decode.Reader) error {
+					var readErr error
+					m.ID, readErr = r.ReadInt()
+					return readErr
+				})
+			case "NAME":
+				m.Name, err = r.ReadString()
+			case "ACTIVE":
+				m.Active, err = r.ReadBool()
+			case "SCORE":
+				m.Score, err = r.ReadFloat64()
+			case "TAGS":
+				m.Tags, err = ReadStringSlice(r)
+			case "ITEMS":
+				err = ReadStructSlice(r,
+					func(null bool) {
+						if null {
+							m.Items = nil
+						} else {
+							m.Items = make([]item, 0, sliceInitCap)
+						}
+					},
+					func() decode.Unmarshaler {
+						m.Items = append(m.Items, item{})
+						return &m.Items[len(m.Items)-1]
+					},
+				)
+			case "NOTE":
+				m.Note, err = r.ReadString()
+			default:
+				err = r.Skip()
+			}
 		}
 		if err != nil {
 			return err
@@ -301,5 +343,28 @@ func TestRecordDecodeNullScalarPreserved(t *testing.T) {
 	}
 	if m.ID != 3 {
 		t.Fatalf("ID = %d, want 3", m.ID)
+	}
+}
+
+// TestRecordDecodeCaseInsensitiveKey pins the reference accessor's fold fallback
+// — the shape the generator emits — on keys that differ only in case, including
+// a nested slice whose elements fold too.
+func TestRecordDecodeCaseInsensitiveKey(t *testing.T) {
+	var m record
+	doc := `{"ID":7,"NAME":"Ada","ACTIVE":true,"SCORE":1.5,"TAGS":["x"],"ITEMS":[{"SKU":"A","QTY":2,"PRICE":1}],"NOTE":"n"}`
+	if err := m.DecodeJSON(decode.NewReader([]byte(doc))); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	want := record{
+		ID:     7,
+		Name:   "Ada",
+		Active: true,
+		Score:  1.5,
+		Tags:   []string{"x"},
+		Items:  []item{{SKU: "A", Qty: 2, Price: 1}},
+		Note:   "n",
+	}
+	if !recordsEqual(m, want) {
+		t.Fatalf("folded-key decode:\n got %+v\nwant %+v", m, want)
 	}
 }
