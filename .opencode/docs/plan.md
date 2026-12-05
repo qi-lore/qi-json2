@@ -1365,3 +1365,40 @@ retired or renumbered, and no task status changed.
 **Branch.** `chore/sync-task-order` (from `dev`).
 
 List of tasks: (none — documentation sync).
+
+## 2026-12-06 — T033 deferred indefinitely: unifying the grammar would break §IV
+
+**Task & branch.** T033 — unify the JSON grammar into one scanner backing both
+`Valid` and the `Tokenizer`. Branch `chore/defer-t033` (from `dev`).
+
+**Finding.** `internal/scanner` holds two container/delimiter state machines: the
+fast structured-loop validator (`validator.run`, backing `Valid`) and the
+pull-based `Tokenizer` (backing the decode layer). The scalar scanners
+(string/number/literal/whitespace) are already shared; the duplication is the
+container/delimiter grammar.
+
+**Options considered.** (1) Make `Valid` drive the `Tokenizer` — one grammar,
+small diff. (2) Rewrite into a single stdlib-style push step-scanner backing both.
+(3) Extract shared, inlinable container-transition primitives that both drive.
+
+**Evidence (measured, Apple M1, 0 allocs in every case).**
+
+| doc | current `Valid` (`validator.run`) | `Valid` via `Tokenizer` (opt 1) | `encoding/json.Valid` |
+|---|---|---|---|
+| Small | 105.6 ns | 316.5 ns | 158.2 ns |
+| Message | 220.4 ns | 532.1 ns | 350.5 ns |
+| Pretty | 90.3 ns | 275.5 ns | 142.3 ns |
+
+**Decision.** Option 1 is disqualified: it makes `Valid` ~2x slower than
+`encoding/json.Valid`, violating Principle IV (Speed First, NON-NEGOTIABLE); it
+would also slow `RawMessage.EncodeJSON`, which calls `Valid`. Option 2 is the only
+choice that literally yields one scanner but is a large, risky rewrite that
+touches the decoder's perf-gated hot path (§VII). Option 3 does not collapse to a
+single scanner. Confirmed with the user: **T033 is set aside for an indefinite
+period**; the two grammar implementations stay as-is and `Valid` remains on the
+fast `validator.run` loop. Revisit only if the decoder is restructured.
+
+**Actions.** No code change. Moved T033 from the planned queue to a new
+`## Deferred` section in `tasks.md`.
+
+List of tasks: T033.

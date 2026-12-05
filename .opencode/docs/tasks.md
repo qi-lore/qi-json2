@@ -25,7 +25,6 @@ identifier.
 
 ### Phase 1 — Unblock & hygiene
 
-- [ ] T033 - Unify the JSON grammar into one scanner backing both `Valid` and the `Tokenizer`
 - [ ] T035 - Enforce `encoding/json`'s 10000-level nesting-depth limit in the scanner
 
 ### Phase 2 — Semantics
@@ -45,6 +44,10 @@ identifier.
 
 - [ ] T036 - Reduce streaming `Decoder` allocations: reuse the `Tokenizer` and remove the double parse
 - [ ] T039 - Rewrite README for the compile-time, reflection-free model with a generator-first framing
+
+## Deferred
+
+- [ ] T033 - Unify the JSON grammar into one scanner backing both `Valid` and the `Tokenizer` — deferred indefinitely (2026-12-06); see the plan entry for why (option 1 breaks Principle IV).
 
 ## Completed
 
