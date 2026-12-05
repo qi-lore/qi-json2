@@ -1227,3 +1227,34 @@ negative control confirms an external module importing `…/internal/bind` is de
 (exit 1); CI YAML parses with jobs
 `verify, forbidden-imports, external, commit-message, branch-flow`; no
 Keeper-owned docs touched; `example/model.go` change is comment-only.
+
+## 2026-12-05 — Release v0.2.0 preparation
+
+**What.** Sixth release, tag `v0.2.0`, dated 2026-12-05. Minor release: the only
+change integrated into `dev` since `v0.1.4` is T025 (PR #24), a new public
+capability — the 13 struct-binding helpers (`WriteStringSlice`, `WriteBoolSlice`,
+`WriteInt64Slice`, `WriteUint64Slice`, `WriteFloat64Slice`, `WriteStructSlice`,
+`ReadStringSlice`, `ReadBoolSlice`, `ReadInt64Slice`, `ReadUint64Slice`,
+`ReadFloat64Slice`, `ReadStructSlice`, `IfNotNull`) are re-exported on the public
+`json` package, and `cmd/qi-json2-gen` now emits accessors that import only
+`github.com/qi-lore/qi-json2` instead of the module's
+`internal/{encode,decode,bind}` tree, so generated code now compiles for an
+external consumer. A nested external module (`compat/`, exercised by `make
+external` and a CI `external` job) guards external usability. Classified minor
+(not patch) because T025 adds new public API surface.
+
+**Docs.** `CHANGELOG.md`'s `[Unreleased]` was promoted to `[0.2.0] - 2026-12-05`
+with an `### Added` entry for the re-exported helpers and an `### Fixed` entry
+for the generator's public-only imports; an empty `[Unreleased]` section was
+reopened above it, and the compare links now read `v0.2.0...HEAD` with a new
+`[0.2.0]` link. `README.md` `## Version` reads `v0.2.0`. `.opencode/docs/tasks.md`
+already marks T025 completed.
+
+**Branch.** Prepared on the short-lived branch `chore/release-v0.2.0` (from
+`dev`), not directly on `dev`, because the `protect-main-dev` ruleset makes `dev`
+PR-protected; it opens a pull request **into `dev`**.
+
+**Consistency.** Documentation-only; no code touched; `make verify` unaffected.
+
+**Note.** Committing, the `dev` → `main` pull request, and tagging the merge
+commit belong to the TeamLead's release flow; the merge itself is the user's.

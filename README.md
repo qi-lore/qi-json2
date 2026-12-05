@@ -16,7 +16,7 @@ Requires **Go 1.24**+.
 
 ## Version
 
-v0.1.4
+v0.2.0
 
 ## Why
 
