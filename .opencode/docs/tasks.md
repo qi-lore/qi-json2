@@ -37,13 +37,13 @@ identifier.
 - [ ] T035 - Enforce `encoding/json`'s 10000-level nesting-depth limit in the scanner
 - [ ] T036 - Reduce streaming `Decoder` allocations: reuse the `Tokenizer` and remove the double parse
 - [ ] T037 - Populate `UnmarshalTypeError.Struct` and `Field` like `encoding/json`
-- [ ] T038 - Keep the shipped module at Go 1.24.0 and scope `GOEXPERIMENT=nojsonv2` to the bench target
 - [ ] T039 - Rewrite README for the compile-time, reflection-free model with a generator-first framing
 
 ## Completed
 
 ### General
 
+- [X] T038 - Keep the shipped module at Go 1.24.0 and scope `GOEXPERIMENT=nojsonv2` to the bench target
 - [X] T025 - Emit generator accessors against the public `json` package: re-export the binding helpers and add an external-module compile test
 - [X] T024 - Add GitHub community health files: Code of Conduct (Contributor Covenant v2.1), Contributing guide, issue templates, and a pull request template
 - [X] T023 - Increase test coverage to above 96%

@@ -44,9 +44,9 @@ and `easyjson`, so one `go test -bench` run reports all three side by side.
 - The `easyjson` marshallers are generated with `-no_std_marshalers`, so
   `encoding/json` does **not** pick up `MarshalJSON` / `UnmarshalJSON` from them
   and its benchmark stays reflection-based.
-- All three codecs run with the same `GOEXPERIMENT=nojsonv2` (exported by the
-  root `Makefile`), pinning the classic `encoding/json` v1 semantics that
-  qi-json2 implements.
+- All three codecs run with the same `GOEXPERIMENT=nojsonv2` (applied by the
+  `bench` target of the root `Makefile`), pinning the classic `encoding/json` v1
+  semantics that qi-json2 implements.
 
 ## Running it
 
