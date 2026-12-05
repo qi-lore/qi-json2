@@ -1,8 +1,11 @@
 # CI for qi-json2.
 #
-# Five jobs:
+# Six jobs:
 #   - verify             runs the mandatory verification order (test -> gofmt ->
 #                        vet -> golangci-lint) via `make verify`.
+#   - bench              runs the nested bench/ module's parity gate and marshal
+#                        benchmarks against encoding/json and mailru/easyjson via
+#                        `make bench`.
 #   - forbidden-imports  enforces the import boundary of the constitution: no
 #                        encoding/json in the shipped module (V) and no
 #                        reflect/unsafe in the runtime (VI), outside a shrinking
@@ -20,9 +23,10 @@
 # Intended as required status checks on `main` and `dev` once branch protection
 # is enabled: verify, forbidden-imports, external, commit-message, branch-flow.
 #
-# The Go version is pinned to 1.27.x on purpose: the root Makefile exports
-# GOEXPERIMENT=nojsonv2 (the v1 `encoding/json` contract), which requires a
-# toolchain that knows that experiment.
+# The shipped module declares go 1.24 and needs no GOEXPERIMENT, so `verify` runs
+# on 1.24.x. Only the nested bench/ module pins the classic encoding/json (v1)
+# contract via GOEXPERIMENT=nojsonv2, which requires a toolchain that knows that
+# experiment, so `bench` runs on 1.27.x. The `external` job also runs on 1.27.x.
 
 name: CI
 
@@ -52,7 +56,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.27.x'
+          go-version: '1.24.x'
           check-latest: true
           cache: true
 
@@ -64,6 +68,23 @@ jobs:
 
       - name: make verify (test, gofmt, vet, golangci-lint)
         run: make verify
+
+  bench:
+    name: bench
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+          cache: true
+
+      - name: make bench (parity gate + benchmarks vs encoding/json and mailru/easyjson)
+        run: make bench
 
   forbidden-imports:
     name: forbidden-imports

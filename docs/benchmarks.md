@@ -24,7 +24,8 @@ shipped module may not import.
 - **Codec versions.** qi-json2 (this repository), the Go standard library
   `encoding/json` (v1), and `mailru/easyjson` v0.9.2.
 - **Build.** `GOEXPERIMENT=nojsonv2`, pinning the classic `encoding/json` v1
-  semantics that qi-json2 implements (exported by the root `Makefile`).
+  semantics that qi-json2 implements (applied by the `bench` target of the root
+  `Makefile`).
 - **Harness.** The nested `github.com/qi-lore/qi-json2/bench` module — its own
   `go.mod`/`go.sum`, so the shipped module keeps zero external dependencies.
 - **Invocation.** From the repository root:

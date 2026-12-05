@@ -1258,3 +1258,48 @@ PR-protected; it opens a pull request **into `dev`**.
 
 **Note.** Committing, the `dev` → `main` pull request, and tagging the merge
 commit belong to the TeamLead's release flow; the merge itself is the user's.
+
+## 2026-12-05 — T038 executed: scope `GOEXPERIMENT=nojsonv2` to the bench target
+
+**Task & branch.** T038 — keep the shipped module at Go 1.24.0 and scope
+`GOEXPERIMENT=nojsonv2` to the `bench` target only. Branch
+`chore/t038-scope-nojsonv2-to-bench` (from `dev`) — not yet committed.
+
+**Problem.** `go.mod` declares `go 1.24.0`, but the `Makefile` exported
+`GOEXPERIMENT=nojsonv2` globally, so every target ran with the experiment — and
+`nojsonv2` is unknown to Go 1.24 (`go: unknown GOEXPERIMENT jsonv2`, exit 2). The
+shipped module never imports `encoding/json` (constitution §V) and needs no
+experiment; only the nested `bench/` module pins the classic `encoding/json` v1
+semantics, and that requires a toolchain that knows the experiment (Go 1.27.x).
+
+**What shipped.**
+
+- `Makefile`: removed the global `GOEXPERIMENT ?= nojsonv2` + `export`; the
+  experiment is now applied only to the `bench` target via an overridable
+  `BENCH_GOEXPERIMENT ?= nojsonv2`. The explanatory comment was rewritten.
+- `.github/workflows/ci.yml`: the `verify` job now runs on Go `1.24.x` (the
+  declared version); a new `bench` job runs `make bench` on Go `1.27.x`; the
+  header comment was updated. `external` stays on `1.27.x`.
+- `go.mod`: unchanged, still `go 1.24.0`.
+
+**Decision.** The shipped module is verified on its declared Go 1.24 without any
+experiment; only the `bench` module (the §V carve-out) needs `nojsonv2`, on a
+1.27 toolchain. This makes the declared toolchain the tested one (plan decision
+#4, 2026-12-05).
+
+**TDD.** RED: `GOTOOLCHAIN=go1.24.0 make test` → `go: unknown GOEXPERIMENT
+jsonv2` / `make: *** [test] Error 2`. GREEN: `GOTOOLCHAIN=go1.24.0 make verify`
+→ all packages ok, `0 issues`.
+
+**Verification.** `GOTOOLCHAIN=go1.24.0 make verify` and `make verify` pass
+(`0 issues`); `make bench` passes (`PASS`, ~48s); `make external` passes;
+`make generate` is idempotent; `grep GOEXPERIMENT Makefile` shows it only on the
+`bench` target; the CI YAML parses with jobs `verify` (1.24.x), `bench` (1.27.x),
+`forbidden-imports`, `external` (1.27.x), `commit-message`, `branch-flow`.
+
+**Open item.** The new `bench` job is deliberately **not** listed among the
+intended required status checks: it runs the timing-based parity gate, which can
+flake on shared runners. A policy decision for the TeamLead/user.
+
+**Docs.** Corrected the stale "exported by the root `Makefile`" phrasing in
+`bench/README.md` and `docs/benchmarks.md`.
