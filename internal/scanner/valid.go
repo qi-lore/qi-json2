@@ -1,6 +1,6 @@
-// This file implements Valid, the single-pass JSON syntax validator.
-
 package scanner
+
+// valid.go implements Valid, the single-pass JSON syntax validator.
 
 // Valid reports whether data is a syntactically valid JSON text.
 //

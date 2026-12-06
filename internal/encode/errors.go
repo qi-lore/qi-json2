@@ -1,7 +1,8 @@
+package encode
+
 // errors.go defines the exported error types of the encoder core. It lives here,
 // rather than in the facade, so Marshal can wrap a Marshaler's own error without
 // the core importing the facade (which would be an import cycle).
-package encode
 
 // MarshalerError represents an error from calling a Marshaler's EncodeJSON
 // method.

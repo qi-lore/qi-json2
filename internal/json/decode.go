@@ -1,7 +1,8 @@
+package json
+
 // decode.go defines the unmarshal-side public surface: the Reader and
 // Unmarshaler aliases, the Unmarshal entry point and the Number type, all
 // delegating to the reflection-free decoder core in internal/decode.
-package json
 
 import (
 	"errors"

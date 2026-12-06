@@ -1,3 +1,5 @@
+package json
+
 // json.go is the public facade of package json. The implementation lives in
 // the internal/json package and is re-exported here through type aliases and
 // one-line wrapper functions, so external code keeps importing
@@ -8,7 +10,6 @@
 // boundary, so an error produced by the implementation is still matched by a
 // caller's *json.SyntaxError assertion, and a type that implements
 // EncodeJSON(*json.Writer) error satisfies json.Marshaler.
-package json
 
 import (
 	"io"
