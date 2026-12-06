@@ -1,9 +1,10 @@
+package bind
+
 // read.go holds the value-only decode helpers. Each reads exactly one JSON
 // value, an array or null, from a Reader, and never reads the object key, so the
 // caller reads Reader.Key and dispatches in a switch before calling. A JSON null
 // yields a nil slice; a value of the wrong kind is reported by the Reader as a
 // *decode.TypeError (or a structural syntax error for a non-array container).
-package bind
 
 import "github.com/qi-lore/qi-json2/internal/decode"
 

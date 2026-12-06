@@ -1,8 +1,9 @@
+package json
+
 // indent.go implements the reformatting behind MarshalIndent and
 // Encoder.SetIndent. It reproduces encoding/json's Indent: newlines and
 // indentation are inserted around the structural punctuation, an empty object or
 // array is left as {} or [], and a colon is followed by a single space.
-package json
 
 // indentBytes returns src reformatted with prefix and indent. src must be a
 // single valid JSON value (as produced by Marshal); the reformatting inserts

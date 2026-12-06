@@ -1,7 +1,7 @@
-// This file defines the syntax-validation surface: Valid. The implementation is
-// the reflection-free single-pass validator in internal/scanner.
-
 package json
+
+// valid.go defines the syntax-validation surface: Valid. The implementation is
+// the reflection-free single-pass validator in internal/scanner.
 
 import "github.com/qi-lore/qi-json2/internal/scanner"
 

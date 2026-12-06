@@ -1,7 +1,8 @@
+package bind
+
 // null.go holds the null-vs-zero binding path: the helper that preserves a
 // pre-populated scalar or struct member when the incoming JSON value is null,
 // matching encoding/json's v1 treatment of null for non-pointer targets.
-package bind
 
 import "github.com/qi-lore/qi-json2/internal/decode"
 
