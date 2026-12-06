@@ -1,7 +1,8 @@
+package encode
+
 // writer.go implements the Writer: the append-oriented buffer, the native-type
 // write methods, the container framing with automatic comma and key separation,
 // and the sticky error. It uses no reflection and does not import encoding/json.
-package encode
 
 import (
 	"encoding/base64"

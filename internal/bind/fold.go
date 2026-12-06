@@ -1,10 +1,11 @@
+package bind
+
 // fold.go holds the case-folding rule behind the generated decoders'
 // case-insensitive object-key fallback: when a JSON object key is not byte-equal
 // to any field's name, the decoder folds the key and retries. The rule mirrors
 // encoding/json v1's foldName so the two libraries accept and reject the same
 // keys: two keys fold to the same bytes exactly when bytes.EqualFold reports them
 // equal.
-package bind
 
 import (
 	"unicode"

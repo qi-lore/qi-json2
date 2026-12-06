@@ -1,9 +1,10 @@
+package encode
+
 // escape.go holds the JSON string escaping the Writer uses: the ASCII "safe"
 // lookup tables and appendQuoted, which quotes and escapes a string or object
 // key exactly as encoding/json does — the control characters, quote and
 // backslash, the optional HTML escaping of '<', '>', '&', the characters
 // U+2028 and U+2029, and invalid UTF-8 coerced to U+FFFD.
-package encode
 
 import "unicode/utf8"
 

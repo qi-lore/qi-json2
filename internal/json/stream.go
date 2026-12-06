@@ -1,6 +1,7 @@
+package json
+
 // stream.go defines the streaming surface: Encoder, Decoder and RawMessage,
 // built on the reflection-free encode/decode cores.
-package json
 
 import (
 	"errors"
