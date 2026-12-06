@@ -1,7 +1,8 @@
+package decode
+
 // unquote.go decodes the bytes of a JSON string into its Go value. The
 // tokenizer returns a string's bytes with the escape sequences intact, so this
 // file performs the unescaping, matching encoding/json exactly.
-package decode
 
 import "unicode/utf8"
 

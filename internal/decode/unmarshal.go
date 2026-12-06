@@ -1,7 +1,8 @@
+package decode
+
 // unmarshal.go defines the Unmarshaler interface and the Unmarshal entry point.
 // A value is decoded by its own DecodeJSON method, which the compiler requires
 // through the interface, so no reflection is involved.
-package decode
 
 import (
 	"errors"

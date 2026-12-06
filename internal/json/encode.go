@@ -1,7 +1,8 @@
+package json
+
 // encode.go defines the marshal-side public surface: the Writer and Marshaler
 // aliases and the Marshal and MarshalIndent entry points, all delegating to the
 // reflection-free encoder core in internal/encode.
-package json
 
 import "github.com/qi-lore/qi-json2/internal/encode"
 
