@@ -1,3 +1,5 @@
+package bench
+
 // parity_test.go is the T019 performance-parity gate: for every encode and
 // decode case the harness benchmarks, it asserts that qi-json2 is faster than
 // encoding/json (v1) and allocates no more, and that it stays within a loose
@@ -12,7 +14,6 @@
 //
 // The facade decode path (qi.Unmarshal) is not benchmarked by the harness, so it
 // is not gated here; facade_test.go covers its correctness.
-package bench
 
 import (
 	stdjson "encoding/json"

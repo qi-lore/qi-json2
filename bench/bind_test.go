@@ -1,10 +1,11 @@
+package bench
+
 // bind_test.go is the T015 gate for the struct binding helper layer
 // (internal/bind): it benchmarks the bind-based codecs of the model types
 // against encoding/json and mailru/easyjson on the same inputs with allocations
 // reported, and asserts the three codecs agree — byte-identical output on encode
 // and identical values on decode. It lives in the nested bench module, the sole
 // carve-out of constitution V.
-package bench
 
 import (
 	"bytes"

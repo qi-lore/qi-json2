@@ -1,10 +1,11 @@
+package bench
+
 // native_test.go is the T013 gate for the new reflect-free encoder core
 // (internal/encode): it benchmarks the new encoder against encoding/json and
 // mailru/easyjson on the same inputs with allocations reported, and asserts the
 // three codecs agree byte-for-byte. It lives in the nested bench module — the
 // sole carve-out of constitution V — because the comparison needs encoding/json
 // and easyjson, which the shipped module may not import.
-package bench
 
 import (
 	"bytes"

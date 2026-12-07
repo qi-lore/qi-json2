@@ -1,6 +1,7 @@
+package encode
+
 // raw_test.go covers Writer.WriteRaw: the primitive that writes pre-encoded
 // JSON bytes as a value, used by the facade's RawMessage and Number.
-package encode
 
 import (
 	"errors"

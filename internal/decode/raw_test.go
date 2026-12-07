@@ -1,6 +1,7 @@
+package decode
+
 // raw_test.go covers Reader.ReadRaw: the primitive that returns the raw bytes of
 // the next JSON value, used by the facade's RawMessage and Number.
-package decode
 
 import "testing"
 

@@ -1,3 +1,5 @@
+package bench
+
 // fold_test.go is the T026 differential gate for the case-insensitive object-key
 // fallback: it decodes the same document through the generated-accessor pattern
 // (an exact switch plus a json.FoldKey fallback, hand-written here exactly as
@@ -10,7 +12,6 @@
 // smallest rune in its unicode.SimpleFold orbit (not unicode.ToLower). The
 // Kelvin sign U+212A folds to "K" and matches; U+0130 folds to itself and does
 // not match "i", where a unicode.ToLower fold would.
-package bench
 
 import (
 	stdjson "encoding/json"

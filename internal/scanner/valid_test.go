@@ -1,6 +1,6 @@
-// This file tests Valid, the single-pass JSON syntax validator.
-
 package scanner
+
+// valid_test.go tests Valid, the single-pass JSON syntax validator.
 
 import (
 	"fmt"

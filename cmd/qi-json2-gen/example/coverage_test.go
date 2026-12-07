@@ -1,9 +1,10 @@
+package example
+
 // coverage_test.go drives the error and edge branches of the generated accessors
 // in model_gen.go and item_gen.go that example_test.go does not reach: the
 // BeginObject/More/Key/Skip/decode failures on the way in and the BeginObject
 // failure on an already-failed Writer on the way out. It never imports
 // encoding/json, reflect or unsafe.
-package example
 
 import (
 	"testing"

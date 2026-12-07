@@ -1,9 +1,10 @@
+package bind
+
 // bind_coverage_test.go drives the bind helpers' error branches that bind_test.go
 // does not reach: the "more elements" peek failure on an unterminated array, the
 // nested-struct-slice begin/element failures and the slice writer's BeginArray
 // failure on an already-failed Writer, plus a failing element Marshaler. It never
 // imports encoding/json, reflect or unsafe.
-package bind
 
 import (
 	"errors"

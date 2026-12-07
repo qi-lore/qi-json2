@@ -1,7 +1,7 @@
-// This file implements the Tokenizer: a pull-based lexer that turns a JSON
-// document held in a byte slice into typed tokens for the decode layer.
-
 package scanner
+
+// token.go implements the Tokenizer: a pull-based lexer that turns a JSON
+// document held in a byte slice into typed tokens for the decode layer.
 
 // Kind identifies the JSON token a Tokenizer is positioned on.
 type Kind uint8

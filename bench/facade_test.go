@@ -1,10 +1,11 @@
+package bench
+
 // facade_test.go is the T017 gate for the public facade: it asserts that the
 // typed entry points (Marshal, MarshalIndent, Unmarshal) and the streaming
 // Encoder/Decoder agree with encoding/json on the same inputs, and that a
 // round-trip through qi-json2 preserves the value. It lives in the nested bench
 // module — the sole carve-out of constitution V — because the comparison needs
 // encoding/json, which the shipped module may not import.
-package bench
 
 import (
 	"bytes"

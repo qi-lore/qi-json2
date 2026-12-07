@@ -1,9 +1,10 @@
+package bench
+
 // allocs_test.go is the T018 allocation-parity gate: it asserts that qi-json2's
 // decode path allocates no more than encoding/json (v1) on the covered cases. It
 // lives in the nested bench module — the sole carve-out of constitution V —
 // because the comparison needs encoding/json, which the shipped module may not
 // import.
-package bench
 
 import (
 	stdjson "encoding/json"

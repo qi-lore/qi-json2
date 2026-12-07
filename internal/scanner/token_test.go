@@ -1,7 +1,7 @@
-// This file tests the slice-backed Tokenizer: classification, the typed reads,
-// container begin/end, Skip, ReadRaw and the position/error contract.
-
 package scanner
+
+// token_test.go tests the slice-backed Tokenizer: classification, the typed reads,
+// container begin/end, Skip, ReadRaw and the position/error contract.
 
 import (
 	"strconv"

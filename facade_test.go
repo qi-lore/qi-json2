@@ -1,8 +1,9 @@
+package json_test
+
 // facade_test.go exercises the public entry points through the typed API:
 // Marshal, MarshalIndent, Unmarshal, RawMessage and Number, plus the error
 // mapping. It never imports encoding/json (constitution V); the cross-library
 // parity check lives in the nested bench module.
-package json_test
 
 import (
 	"bytes"

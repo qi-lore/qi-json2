@@ -1,7 +1,8 @@
+package example
+
 // example_test.go is the end-to-end gate for the build-time generator: it proves
 // the committed generated accessors compile, satisfy the compile-time-enforced
 // interfaces, and round-trip. It never imports encoding/json (constitution V).
-package example
 
 import (
 	"slices"

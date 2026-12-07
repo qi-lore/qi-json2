@@ -1,4 +1,6 @@
-// This file is the API-freeze test. It contains compile-time shape assertions
+package json_test
+
+// api_test.go is the API-freeze test. It contains compile-time shape assertions
 // only: every exported symbol of package json is bound to a typed variable so
 // that any signature drift fails compilation. There are no behavioural tests
 // here; behavioural and parity tests live in the other _test.go files and in the
@@ -6,8 +8,6 @@
 //
 // The pinned surface is the compile-time-enforced, reflection-free API: the
 // entry points take the typed Marshaler/Unmarshaler interfaces, never any.
-
-package json_test
 
 import (
 	"io"

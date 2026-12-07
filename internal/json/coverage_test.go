@@ -1,8 +1,9 @@
+package json
+
 // coverage_test.go is the white-box test of the internal/json facade: the error
 // types' messages and mapping, the Number helper and its validNumber gate, the
 // indentation reformatter and the streaming Encoder/Decoder error paths. It
 // never imports encoding/json, reflect or unsafe (constitution V, VI).
-package json
 
 import (
 	"errors"

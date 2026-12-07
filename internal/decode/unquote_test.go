@@ -1,9 +1,10 @@
+package decode
+
 // unquote_test.go is the white-box unit test of the string decoder: the
 // two-character escapes, \u escapes with surrogate pairs, lone and unpaired
 // surrogates, invalid UTF-8 and the plain-string fast path. It matches
 // encoding/json's unquote behaviour; the cross-library parity check lives in the
 // bench module.
-package decode
 
 import (
 	"strings"

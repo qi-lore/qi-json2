@@ -1,7 +1,7 @@
-// This file pins the exact position and message the validator reports for
-// invalid documents, and unit-tests the scalar helpers it is built from.
-
 package scanner
+
+// validator_test.go pins the exact position and message the validator reports for
+// invalid documents, and unit-tests the scalar helpers it is built from.
 
 import (
 	"strconv"

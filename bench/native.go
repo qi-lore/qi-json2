@@ -1,3 +1,5 @@
+package bench
+
 // native.go supplies the reflect-free encoders of the benchmark model types for
 // the T013 native encoder core. They are hand-written compile-time accessors —
 // the shape the build-time generator (cmd/qi-json2-gen, T016) emits — so the
@@ -5,7 +7,6 @@
 // same inputs. The methods are named EncodeJSON with a *encode.Writer parameter,
 // a different signature from encoding/json's Marshaler, so encoding/json and
 // easyjson still encode these types their own way.
-package bench
 
 import "github.com/qi-lore/qi-json2/internal/encode"
 

@@ -1,10 +1,11 @@
+package main
+
 // coverage_test.go drives the generator arms that the golden and unsupported
 // tests do not reach: the uint/uint64/float32 scalars and the bool/int64/uint64/
 // float64 slices (so each emit arm runs), a non-type declaration and a
 // multi-name field, a tag without a json key, the filesystem and parse errors,
 // and a slice whose element is not a plain identifier. It never imports
 // encoding/json and uses reflect only through the generator under test.
-package main
 
 import (
 	"strings"

@@ -1,6 +1,7 @@
+package decode
+
 // reader_edge_test.go adds the error and misuse branches not exercised by the
 // main table tests, so the decode core's statement coverage stays high.
-package decode
 
 import (
 	"errors"
