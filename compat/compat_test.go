@@ -1,7 +1,8 @@
+package consumer
+
 // compat_test.go round-trips Model through the public facade. It compiles only
 // if the generated accessors import the public package, because this module
 // cannot see github.com/qi-lore/qi-json2/internal.
-package consumer
 
 import (
 	"slices"

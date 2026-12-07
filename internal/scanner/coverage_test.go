@@ -1,9 +1,10 @@
+package scanner
+
 // coverage_test.go drives the validator and tokenizer branches the main tests do
 // not reach: a malformed object key in both key positions, a key not followed by
 // a colon, a truncated key position, grow from an empty stack and the
 // tokenizer's sticky error accessor. It never imports encoding/json, reflect or
 // unsafe.
-package scanner
 
 import "testing"
 

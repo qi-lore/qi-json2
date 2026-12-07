@@ -1,7 +1,8 @@
+package encode
+
 // marshal.go defines the Marshaler interface and the Marshal entry point. A
 // value is encoded by its own EncodeJSON method, which the compiler requires
 // through the interface, so no reflection is involved.
-package encode
 
 import (
 	"errors"

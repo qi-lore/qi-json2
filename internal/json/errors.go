@@ -1,3 +1,5 @@
+package json
+
 // errors.go defines the exported error types and the mapping from the decode
 // core's errors to them.
 //
@@ -8,7 +10,6 @@
 // MarshalerError is not defined here: the encoder core (internal/encode) owns
 // it, because Marshal wraps a Marshaler's error there. It is re-exported as an
 // alias so its type identity is preserved across the package boundary.
-package json
 
 import (
 	"errors"

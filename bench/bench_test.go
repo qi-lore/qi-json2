@@ -1,9 +1,10 @@
+package bench
+
 // bench_test.go measures qi-json2's Marshal against encoding/json and
 // mailru/easyjson on identical inputs and reports allocations. It lives in the
 // nested bench module so the shipped qi-json2 module keeps zero dependencies;
 // easyjson is a test-only dependency of this harness and is never imported by
 // the library's runtime code.
-package bench
 
 import (
 	stdjson "encoding/json"

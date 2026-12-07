@@ -1,8 +1,9 @@
+package bind
+
 // accessor_test.go holds the hand-written reference accessors: the exact shape
 // the build-time generator (cmd/qi-json2-gen, T016) emits, built on the bind
 // helpers. It is the worked example of the binding layer and never imports
 // encoding/json (constitution V).
-package bind
 
 import (
 	"slices"

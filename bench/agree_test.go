@@ -1,8 +1,9 @@
+package bench
+
 // agree_test.go is the harness parity gate: it asserts that qi-json2,
 // encoding/json and mailru/easyjson produce byte-identical output for every
 // shared input. If a codec ever diverged, the comparative numbers would not be
 // comparable, so this fails loudly instead of skewing the benchmark.
-package bench
 
 import (
 	"bytes"

@@ -1,8 +1,8 @@
-// This file implements the single-pass validator that backs Valid: the scanner
+package scanner
+
+// scan.go implements the single-pass validator that backs Valid: the scanner
 // state, the whitespace/string/escape/literal/number scanners and the Error it
 // records.
-
-package scanner
 
 import "strconv"
 

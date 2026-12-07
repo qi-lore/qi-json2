@@ -1,8 +1,9 @@
+package decode
+
 // reader.go implements the Reader: the native-type read methods, the container
 // framing with key/value validation, JSON null handling and the sticky error. It
 // drives the scanner Tokenizer for single-pass, syntax-validated parsing, uses
 // no reflection and does not import encoding/json.
-package decode
 
 import (
 	"errors"

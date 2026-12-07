@@ -1,7 +1,8 @@
+package json_test
+
 // stream_test.go exercises the streaming Encoder and Decoder through the public
 // facade: newline-terminated values, SetIndent, sequential Decode and the error
 // mapping. It never imports encoding/json (constitution V).
-package json_test
 
 import (
 	"bytes"

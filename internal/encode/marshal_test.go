@@ -1,7 +1,8 @@
+package encode
+
 // marshal_test.go is the white-box unit test of the Marshaler interface and the
 // Marshal entry point. It asserts literal output bytes and never imports
 // encoding/json (constitution V).
-package encode
 
 import (
 	"errors"

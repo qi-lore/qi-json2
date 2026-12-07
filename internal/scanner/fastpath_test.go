@@ -1,12 +1,12 @@
-// This file pins the production scalar scanners to straightforward
+package scanner
+
+// fastpath_test.go pins the production scalar scanners to straightforward
 // byte-at-a-time reference implementations. The production string scanner adds a
 // bulk word-at-a-time (SWAR) path; the differential tests below assert that the
 // two forms agree on every input, so the fast path cannot silently change a
 // return index, an error message or an error position. The number and whitespace
 // scanners have no fast path, but they are pinned here too so a future fast path
 // cannot land without the same guarantee.
-
-package scanner
 
 import (
 	"math/rand"

@@ -1,3 +1,5 @@
+package json
+
 // bind.go re-exports the struct-binding helpers of internal/bind on the public
 // json package. Generated accessors (cmd/qi-json2-gen) reference these helpers
 // through the public package, so their output imports only
@@ -8,7 +10,6 @@
 // Unmarshaler aliases, which are identical to the internal core types, so each
 // helper is a one-line delegate with no conversion. See internal/bind for the
 // wire semantics of each helper.
-package json
 
 import "github.com/qi-lore/qi-json2/internal/bind"
 

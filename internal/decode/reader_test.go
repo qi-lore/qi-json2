@@ -1,9 +1,10 @@
+package decode
+
 // reader_test.go is the white-box unit test of the Reader and the decode entry
 // point: the native-type reads, the container framing, JSON null handling, the
 // sticky error and the unmarshal contract. It asserts literal values and never
 // imports encoding/json (constitution V); the cross-library parity check lives
 // in the bench module.
-package decode
 
 import (
 	"errors"

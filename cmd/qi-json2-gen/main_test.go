@@ -1,8 +1,9 @@
+package main
+
 // main_test.go is the unit test of the build-time generator: the golden output
 // for the committed fixture, tag handling, the unsupported-type errors, the
 // gofmt-clean invariant and idempotence. It never imports encoding/json and uses
 // reflect only through the generator under test (constitution V, VI).
-package main
 
 import (
 	"bytes"

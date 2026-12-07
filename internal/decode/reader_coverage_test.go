@@ -1,9 +1,10 @@
+package decode
+
 // reader_coverage_test.go drives the Reader's error and misuse branches that the
 // main table tests and reader_edge_test.go do not reach: a classified but
 // malformed token, multiple top-level values, unbalanced End calls, the sticky
 // error guards and the finish checks. It never imports encoding/json, reflect or
 // unsafe.
-package decode
 
 import (
 	"errors"

@@ -1,6 +1,7 @@
+package json_test
+
 // valid_test.go is the boundary test for the public Valid entry point: it
 // exercises the reflection-free syntax layer through the root facade.
-package json_test
 
 import (
 	"testing"

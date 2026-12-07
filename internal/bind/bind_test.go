@@ -1,8 +1,9 @@
+package bind
+
 // bind_test.go is the white-box unit test of the bind helpers: the scalar-slice
 // and nested-struct-slice value helpers and the null-vs-zero preservation path.
 // It asserts literal JSON and decoded values and never imports encoding/json
 // (constitution V); the cross-library parity gate lives in the bench module.
-package bind
 
 import (
 	"errors"

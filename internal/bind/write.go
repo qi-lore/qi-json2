@@ -1,9 +1,10 @@
+package bind
+
 // write.go holds the value-only encode helpers. Each writes exactly one JSON
 // value, an array or null, to a Writer, and never writes the object key, so the
 // caller writes Writer.Key before calling. The Writer is sticky, so a failed
 // element write surfaces through the closing EndArray; the helpers still check
 // each Write* call so the returned error is the real one.
-package bind
 
 import "github.com/qi-lore/qi-json2/internal/encode"
 

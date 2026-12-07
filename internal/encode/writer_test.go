@@ -1,8 +1,9 @@
+package encode
+
 // writer_test.go is the white-box unit test of the Writer: the native-type
 // write paths, the container framing, the sticky-error contract and Reset. It
 // asserts literal output bytes; it never imports encoding/json (constitution V).
 // The cross-library wire-parity check lives in the bench module instead.
-package encode
 
 import (
 	"math"

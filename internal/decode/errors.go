@@ -1,6 +1,7 @@
+package decode
+
 // errors.go defines the error type the decode core reports when a JSON value
 // does not fit the Go value a caller asked for.
-package decode
 
 // TypeError reports that a JSON value cannot be decoded into the Go value a
 // caller asked for: a string where a number was expected, a number outside the

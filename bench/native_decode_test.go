@@ -1,10 +1,11 @@
+package bench
+
 // native_decode_test.go is the T014 gate for the new reflect-free decoder core
 // (internal/decode): it benchmarks the new decoder against encoding/json and
 // mailru/easyjson on the same inputs with allocations reported, and asserts the
 // three codecs decode to identical values. It lives in the nested bench module —
 // the sole carve-out of constitution V — because the comparison needs
 // encoding/json and easyjson, which the shipped module may not import.
-package bench
 
 import (
 	stdjson "encoding/json"

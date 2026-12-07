@@ -1,14 +1,15 @@
+package bench
+
 // bind.go supplies the internal/bind-based codecs of the benchmark model types
 // — the shape the build-time generator (cmd/qi-json2-gen, T016) emits — so the
 // harness can measure the binding helper layer against encoding/json and
-// mailru/easyjson on the same inputs and assert it agrees. The wrapper types
+// `mailru/easyjson` on the same inputs and assert it agrees. The wrapper types
 // carry the same fields and json tags as the model types, so all three codecs
 // interpret the shared input identically.
 //
 // This file lives in the nested, non-shipped bench module, the sole carve-out of
 // constitution V; the bind package itself imports only internal/encode and
 // internal/decode.
-package bench
 
 import (
 	"github.com/qi-lore/qi-json2/internal/bind"

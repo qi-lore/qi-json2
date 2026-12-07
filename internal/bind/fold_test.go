@@ -1,11 +1,12 @@
+package bind
+
 // fold_test.go pins the case-folding rule of FoldKey: the object-key fallback
 // that the generated decoders use to match encoding/json v1's case-insensitive
 // field lookup. The rule is ASCII letters folded to upper case and a non-ASCII
 // rune folded to the smallest rune in its unicode.SimpleFold orbit — NOT
 // unicode.ToLower. It never imports encoding/json, reflect or unsafe
 // (constitution V, VI); the differential comparison against encoding/json lives
-// in the non-shipped bench/ module.
-package bind
+// in the non-shipped bench/ module.c
 
 import (
 	"bytes"

@@ -1,7 +1,8 @@
+package decode
+
 // unquote_coverage_test.go drives the getu4 escape decoder over an uppercase
 // hexadecimal escape, the one digit arm the main unquote tests do not reach.
 // It never imports encoding/json, reflect or unsafe.
-package decode
 
 import "testing"
 

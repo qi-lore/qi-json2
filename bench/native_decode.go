@@ -1,3 +1,5 @@
+package bench
+
 // native_decode.go supplies the reflect-free decoders of the benchmark model
 // types for the T014 native decoder core. They are hand-written compile-time
 // accessors — the shape the build-time generator (cmd/qi-json2-gen, T016) emits
@@ -6,7 +8,6 @@
 // *decode.Reader parameter, a different signature from encoding/json's
 // Unmarshaler, so encoding/json and easyjson still decode these types their own
 // way.
-package bench
 
 import "github.com/qi-lore/qi-json2/internal/decode"
 
