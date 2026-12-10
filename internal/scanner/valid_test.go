@@ -161,24 +161,45 @@ func TestValidDoesNotAllocate(t *testing.T) {
 	}
 }
 
+// depthLimit is encoding/json's max nesting depth, hard-coded here so the
+// boundary test does not derive its expectation from the implementation: exactly
+// depthLimit container levels are valid, one more is not.
+const depthLimit = 10000
+
+// nestedArrays returns depth nested empty arrays: "[[...]]".
+func nestedArrays(depth int) string {
+	return strings.Repeat("[", depth) + strings.Repeat("]", depth)
+}
+
+// nestedObjects returns depth nested single-member objects: {"a":{"a":1}}.
+func nestedObjects(depth int) string {
+	return strings.Repeat(`{"a":`, depth) + "1" + strings.Repeat("}", depth)
+}
+
 func TestValidDeepNesting(t *testing.T) {
-	const depth = 50000
-
-	var b strings.Builder
-	b.Grow(2 * depth)
-	for i := 0; i < depth; i++ {
-		b.WriteByte('[')
-	}
-	for i := 0; i < depth; i++ {
-		b.WriteByte(']')
-	}
-
-	if !Valid([]byte(b.String())) {
-		t.Fatal("Valid() = false for deeply nested arrays")
+	// Matching encoding/json: exactly depthLimit levels are valid, one more is
+	// rejected, for both arrays and objects.
+	tests := []struct {
+		name string
+		doc  string
+		want bool
+	}{
+		{"arrays at limit", nestedArrays(depthLimit), true},
+		{"arrays over limit", nestedArrays(depthLimit + 1), false},
+		{"objects at limit", nestedObjects(depthLimit), true},
+		{"objects over limit", nestedObjects(depthLimit + 1), false},
 	}
 
-	b.WriteByte(']')
-	if Valid([]byte(b.String())) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Valid([]byte(tt.doc)); got != tt.want {
+				t.Fatalf("Valid(%s) = %v, want %v", tt.name, got, tt.want)
+			}
+		})
+	}
+
+	// Unbalanced nesting at the limit is still invalid.
+	if Valid([]byte(nestedArrays(depthLimit) + "]")) {
 		t.Fatal("Valid() = true for unbalanced nesting")
 	}
 }

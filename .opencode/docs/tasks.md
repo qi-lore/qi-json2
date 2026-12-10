@@ -23,10 +23,6 @@ identifier.
 
 ## Planned
 
-### Phase 1 — Unblock & hygiene
-
-- [ ] T035 - Enforce `encoding/json`'s 10000-level nesting-depth limit in the scanner
-
 ### Phase 2 — Semantics
 
 - [ ] T027 - Match `encoding/json`'s top-level JSON `null` semantics (struct unchanged; slice, map and pointer set to nil)
@@ -53,6 +49,7 @@ identifier.
 
 ### General
 
+- [X] T035 - Enforce `encoding/json`'s 10000-level nesting-depth limit in the scanner
 - [X] T034 - Remove `fmt` from the shipped runtime so no `reflect` is linked, and make the error `Type` fields `string`
 - [X] T026 - Match `encoding/json`'s case-insensitive object-key fallback in the generated decoder
 - [X] T038 - Keep the shipped module at Go 1.24.0 and scope `GOEXPERIMENT=nojsonv2` to the bench target

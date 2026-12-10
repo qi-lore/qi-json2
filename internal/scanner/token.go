@@ -362,7 +362,9 @@ func (st *tokenizer) begin(kind container) error {
 		return st.mismatch(k, kindNoun(kind))
 	}
 	st.i++
-	st.push(kind)
+	if err := st.push(kind, st.i-1); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -519,9 +521,12 @@ func (st *tokenizer) skip() error {
 		base := st.depth
 		st.i++
 		if k == KindObject {
-			st.push(containerObject)
+			err = st.push(containerObject, st.i-1)
 		} else {
-			st.push(containerArray)
+			err = st.push(containerArray, st.i-1)
+		}
+		if err != nil {
+			return err
 		}
 		for st.depth > base {
 			kk, err := st.peek()
@@ -548,12 +553,10 @@ func (st *tokenizer) consumeAny(k Kind) error {
 		return st.consumeScalar(k)
 	case KindObject:
 		st.i++
-		st.push(containerObject)
-		return nil
+		return st.push(containerObject, st.i-1)
 	case KindArray:
 		st.i++
-		st.push(containerArray)
-		return nil
+		return st.push(containerArray, st.i-1)
 	default: // KindEnd
 		return st.end(st.frame(st.depth - 1).kind)
 	}
@@ -615,8 +618,14 @@ func (st *tokenizer) frame(d int) *tokenFrame {
 	return &st.overflow[d-nestingInline]
 }
 
-// push opens a container.
-func (st *tokenizer) push(kind container) {
+// push opens a container. It returns "exceeded max depth" when the container
+// would nest deeper than maxNestingDepth, recording the error at open, the index
+// of the opening byte; nothing is pushed in that case.
+func (st *tokenizer) push(kind container, open int) error {
+	if st.depth >= maxNestingDepth {
+		st.fail(open, "exceeded max depth")
+		return *st.v.failure
+	}
 	if st.depth >= nestingInline {
 		deep := st.depth - nestingInline
 		switch {
@@ -630,6 +639,7 @@ func (st *tokenizer) push(kind container) {
 	}
 	*st.frame(st.depth) = tokenFrame{kind: kind, wantKey: kind == containerObject}
 	st.depth++
+	return nil
 }
 
 // err returns the sticky error, if any.

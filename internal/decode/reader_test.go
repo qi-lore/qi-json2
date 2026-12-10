@@ -462,6 +462,23 @@ func TestReaderDeepNesting(t *testing.T) {
 	}
 }
 
+// TestReaderRejectsExceedingMaxNestingDepth pins that the scanner's nesting
+// limit surfaces unchanged through the Reader: one level past the limit is an
+// "exceeded max depth" error, matching encoding/json.
+func TestReaderRejectsExceedingMaxNestingDepth(t *testing.T) {
+	const depth = 10001 // one past encoding/json's max nesting depth
+	doc := strings.Repeat("[", depth) + strings.Repeat("]", depth)
+
+	err := NewReader([]byte(doc)).Skip()
+	if err == nil {
+		t.Fatal("Skip() = nil, want exceeded max depth")
+	}
+	const want = "invalid character '[' exceeded max depth"
+	if got := err.Error(); got != want {
+		t.Fatalf("Skip() error = %q, want %q", got, want)
+	}
+}
+
 func TestUnmarshal(t *testing.T) {
 	var p testPoint
 	if err := Unmarshal([]byte(`{"y":2,"x":1,"extra":[true,null]}`), &p); err != nil {
