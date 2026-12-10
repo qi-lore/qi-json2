@@ -391,7 +391,13 @@ func encodeCall(f field) string {
 func emitDecode(b *bytes.Buffer, typeName string, fields []field) {
 	fmt.Fprintf(b, "// DecodeJSON implements json.Unmarshaler for *%s.\n", typeName)
 	fmt.Fprintf(b, "func (x *%s) DecodeJSON(r *json.Reader) error {\n", typeName)
-	b.WriteString("\tif err := r.BeginObject(); err != nil {\n\t\treturn err\n\t}\n")
+	// encoding/json v1 treats a top-level null as a no-op: the destination is
+	// left untouched instead of being decoded or reported as a type error.
+	// BeginObjectOrNull reports the null after consuming it, so the object path
+	// pays no extra peek.
+	b.WriteString("\tnull, err := r.BeginObjectOrNull()\n")
+	b.WriteString("\tif err != nil {\n\t\treturn err\n\t}\n")
+	b.WriteString("\tif null {\n\t\treturn nil\n\t}\n")
 	b.WriteString("\tfor {\n")
 	b.WriteString("\t\tmore, err := r.More()\n")
 	b.WriteString("\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n")

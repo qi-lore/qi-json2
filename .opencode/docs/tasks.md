@@ -25,7 +25,6 @@ identifier.
 
 ### Phase 2 — Semantics
 
-- [ ] T027 - Match `encoding/json`'s top-level JSON `null` semantics (struct unchanged; slice, map and pointer set to nil)
 - [ ] T037 - Populate `UnmarshalTypeError.Struct` and `Field` like `encoding/json`
 
 ### Phase 3 — Expressiveness
@@ -49,6 +48,7 @@ identifier.
 
 ### General
 
+- [X] T027 - Match `encoding/json`'s top-level JSON `null` semantics: a `null` document is a no-op that leaves a generated struct unchanged, and `Number` keeps its value
 - [X] T035 - Enforce `encoding/json`'s 10000-level nesting-depth limit in the scanner
 - [X] T034 - Remove `fmt` from the shipped runtime so no `reflect` is linked, and make the error `Type` fields `string`
 - [X] T026 - Match `encoding/json`'s case-insensitive object-key fallback in the generated decoder

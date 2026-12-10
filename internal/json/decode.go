@@ -30,6 +30,10 @@ type Unmarshaler = decode.Unmarshaler
 // A nil Unmarshaler is reported as an *InvalidUnmarshalError. A syntax error is
 // reported as a *SyntaxError and a value of the wrong type as an
 // *UnmarshalTypeError, both matchable with errors.As.
+//
+// A document that is exactly null reaches DecodeJSON like any other value. The
+// generated decoders follow encoding/json and treat it as a no-op, leaving the
+// destination untouched; a hand-written DecodeJSON decides for itself.
 func Unmarshal(data []byte, v Unmarshaler) error {
 	if v == nil {
 		return &InvalidUnmarshalError{}
@@ -62,13 +66,17 @@ func (n Number) EncodeJSON(w *Writer) error {
 	return w.WriteRaw([]byte(n))
 }
 
-// DecodeJSON implements Unmarshaler: it reads a JSON number literal. A value of
-// another kind is reported as a *decode.TypeError, which the facade maps to
+// DecodeJSON implements Unmarshaler: it reads a JSON number literal. A JSON
+// null is a no-op that leaves the value unchanged, and a value of another kind
+// is reported as a *decode.TypeError, which the facade maps to
 // *UnmarshalTypeError.
 func (n *Number) DecodeJSON(r *Reader) error {
 	raw, err := r.ReadRaw()
 	if err != nil {
 		return err
+	}
+	if string(raw) == "null" {
+		return nil
 	}
 	if !validNumber(string(raw)) {
 		return &decode.TypeError{Value: "number " + string(raw), Target: "Number", Offset: r.Offset()}

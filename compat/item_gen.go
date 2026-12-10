@@ -32,8 +32,12 @@ func (x *Item) EncodeJSON(w *json.Writer) error {
 
 // DecodeJSON implements json.Unmarshaler for *Item.
 func (x *Item) DecodeJSON(r *json.Reader) error {
-	if err := r.BeginObject(); err != nil {
+	null, err := r.BeginObjectOrNull()
+	if err != nil {
 		return err
+	}
+	if null {
+		return nil
 	}
 	for {
 		more, err := r.More()

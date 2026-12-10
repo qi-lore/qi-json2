@@ -135,6 +135,32 @@ func TestGenerateTags(t *testing.T) {
 	}
 }
 
+// TestGenerateTopLevelNullGuard pins that every generated decoder treats a
+// top-level JSON null as a no-op, matching encoding/json v1: the guard runs
+// before BeginObject and before the receiver is touched, so a pre-populated
+// value survives a null document. The document guard is what makes
+// Unmarshal([]byte("null"), &x) succeed instead of failing with "expected
+// object".
+func TestGenerateTopLevelNullGuard(t *testing.T) {
+	const src = "package example\n\ntype T struct {\n" +
+		"\tName string `json:\"name\"`\n" +
+		"}\n"
+	got, err := generateSource("src.go", []byte(src), "T")
+	if err != nil {
+		t.Fatalf("generateSource: %v", err)
+	}
+	out := string(got)
+	guard := "\tnull, err := r.BeginObjectOrNull()\n" +
+		"\tif err != nil {\n\t\treturn err\n\t}\n" +
+		"\tif null {\n\t\treturn nil\n\t}\n"
+	if !strings.Contains(out, guard) {
+		t.Errorf("generated decoder is missing the top-level null guard:\n%s", out)
+	}
+	if strings.Contains(out, "r.BeginObject()") {
+		t.Errorf("the generated decoder must begin through BeginObjectOrNull only:\n%s", out)
+	}
+}
+
 // TestGenerateUnsupported pins that every construct the generator cannot express
 // is a clear error rather than silently wrong code.
 func TestGenerateUnsupported(t *testing.T) {

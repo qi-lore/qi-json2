@@ -1451,3 +1451,77 @@ reports "no direct or transitive forbidden imports and no linked reflect
 symbols"; no `encoding/json`/`reflect`/`unsafe` import in `internal/scanner`.
 
 List of tasks: T035.
+
+## 2026-12-11 — T027 executed: a top-level JSON null is a no-op
+
+**Task & branch.** T027 — match `encoding/json`'s top-level JSON `null`
+semantics. Branch `feature/t027-top-level-null-semantics` (from `dev`).
+
+**Problem.** A document that is exactly `null` failed to decode into a generated
+struct ("expected object, found null"). `encoding/json` v1 instead treats it as a
+no-op: the destination keeps its values, and the call returns a nil error.
+
+**Decision — where the guard lives.** The guard belongs to the generated decoder,
+not to `Unmarshal`: `Unmarshal` cannot classify the destination without
+reflection, and a hand-written `DecodeJSON` must keep seeing the `null` token so
+`RawMessage` can store it. So the generator now opens every `DecodeJSON` with
+
+```go
+null, err := r.BeginObjectOrNull()
+if err != nil {
+    return err
+}
+if null {
+    return nil
+}
+```
+
+before `BeginObject` and before any field is touched. The emitted shape is pinned
+by `TestGenerateTopLevelNullGuard`, which also rejects a decoder that still calls
+`BeginObject` directly.
+
+**Decision — `Reader.BeginObjectOrNull` instead of `IsNull` + `BeginObject`.**
+The first implementation peeked with `IsNull()` and then called `BeginObject()`,
+which ran the value-position bookkeeping twice and regressed `UnmarshalSmallBind`
+from 195.2 to ~197 ns/op for no semantic gain. The combined method peeks once
+(the tokenizer caches the kind, so `BeginObject` reuses it), and the same
+benchmark measured 192.8 ns/op after the change with the allocation counts
+unchanged; `UnmarshalMessageBind` stays ~1.4 µs/op. Speed is the project's first
+value (§VII), so the no-overhead form was kept.
+
+**Scope — what is deliberately deferred.** The task description also names slice,
+map and pointer destinations, which do not exist as decode targets yet (T029/T030).
+When they land, their decoder paths must set the destination to nil on `null`
+rather than no-op; that obligation is recorded here so the semantics are not
+lost. Only struct and `Number` destinations exist today.
+
+**`Number`.** `Number.DecodeJSON` now returns nil for a `null` literal and leaves
+the value unchanged — a string-kinded destination is a no-op in `encoding/json` v1
+— while a literal of any other non-number kind still surfaces as
+`*UnmarshalTypeError`.
+
+**Actions.**
+- `internal/decode/reader.go`: new `BeginObjectOrNull`, documented against
+  `BeginObject`.
+- `cmd/qi-json2-gen/main.go`: `emitDecode` emits the guard.
+- Regenerated fixtures with `make generate` (never hand-edited):
+  `cmd/qi-json2-gen/example/{model,item,fold}_gen.go`, `compat/{model,item}_gen.go`.
+- `internal/json/decode.go`: `Number.DecodeJSON` null arm; `Unmarshal`'s doc
+  states that a `null` document reaches `DecodeJSON` and that hand-written
+  decoders decide for themselves.
+- Tests: `TestDecodeTopLevelNull` (generated `Model`, `Item`, `Fold`, including
+  surrounding whitespace, pre-populated destination), `TestReaderBeginObjectOrNull`
+  (object, null, non-object, sticky error, empty input; 100% of the new method),
+  `TestGenerateTopLevelNullGuard`, `TestNumberNullPreserved`, and
+  `TestTopLevelNull` in the external `compat` module.
+
+**Verification (TeamLead, independently re-run).** TDD RED captured first
+(`expected object, found null` from the generated decoder; the same error through
+`compat`; `Number` reporting a type error). `make generate` is byte-identical on a
+second run. `make verify` passes (`0 issues`), `make external` passes, `make bench`
+passes with no parity failure. Coverage stays at the `dev` baseline of 93.6%
+overall, and the new method is 100% covered. No `reflect`, `unsafe`,
+`encoding/json` or `fmt` added to the runtime path (only the build-time generator
+uses `reflect`/`fmt`, as §V/§VI allow).
+
+List of tasks: T027.
