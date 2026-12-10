@@ -9,7 +9,8 @@
 // literals in bulk, and keeps an explicit stack of open containers, so it does
 // not allocate for documents that nest no deeper than nestingInline levels. It
 // checks JSON syntax only: invalid UTF-8 and unpaired surrogates still count as
-// valid, and no nesting depth limit is imposed.
+// valid. Nesting deeper than 10000 container levels is rejected as "exceeded max
+// depth", matching encoding/json.
 //
 //	ok := scanner.Valid([]byte(`{"name":"qi-json2","port":8080}`))
 //

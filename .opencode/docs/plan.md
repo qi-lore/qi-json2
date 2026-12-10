@@ -1402,3 +1402,52 @@ fast `validator.run` loop. Revisit only if the decoder is restructured.
 `## Deferred` section in `tasks.md`.
 
 List of tasks: T033.
+
+## 2026-12-11 — T035 executed: enforce the 10000-level nesting-depth limit in the scanner
+
+**Task & branch.** T035 — enforce `encoding/json`'s 10000-level nesting-depth limit
+in the scanner. Branch `feature/t035-nesting-depth-limit` (from `dev`).
+
+**Decision.** `internal/scanner` now rejects a document that nests deeper than
+10000 container levels, matching `encoding/json`: exactly 10000 levels is valid,
+opening the 10001st container is an error. The limit is enforced once in the two
+container-open paths — `validator.push` (backing `Valid`) and `tokenizer.push`
+(backing the `Tokenizer`, and through it the decode `Reader`) — so every consumer
+inherits it. `const maxNestingDepth = 10000` is declared next to `nestingInline`
+in `scan.go`. The check is a single `int` comparison and adds no allocation; the
+shallow-document zero-allocation test still passes.
+
+**Error message.** The depth error is emitted through the validator's `fail`
+path, so it follows the scanner's uniform `invalid character <c> <context>`
+convention and matches `encoding/json` v1 (this project's pinned comparison
+reference, `GOEXPERIMENT=nojsonv2` in the bench gate): arrays fail with
+`invalid character '[' exceeded max depth`, objects with
+`invalid character '{' exceeded max depth`. The 1-based offset is the position of
+the opening byte that exceeds the limit (10001 for the array case, 50001 for the
+`{"a":`-style object case), which equals `encoding/json`'s `SyntaxError.Offset`
+for both v1 and v2. The jsonv2 wording (`exceeded max depth` verbatim) was
+rejected in review for breaking the scanner's message convention and the v1
+reference; it was reworked to the v1 form.
+
+**Actions.**
+- `internal/scanner/scan.go`: added `maxNestingDepth`; `validator.push` now takes
+  the opening byte's index, returns `bool`, and records the depth error via `fail`.
+- `internal/scanner/token.go`: `tokenizer.push` mirrors the check and returns the
+  error; `begin`, `skip`, `consumeAny` propagate it through the existing sticky
+  failure mechanism.
+- `internal/scanner/doc.go`: package comment now states the 10000-level limit
+  instead of "no nesting depth limit is imposed".
+- Tests: `TestValidDeepNesting` rewritten to the boundary (arrays and objects at
+  10000 = valid, 10001 = invalid); new `TestTokenizerMaxNestingDepth` pins the
+  exact message and offset per kind; new `TestReaderRejectsExceedingMaxNestingDepth`
+  proves the error surfaces unchanged through the decode `Reader`.
+
+**Verification (TeamLead, independently re-run).** TDD RED→GREEN captured for the
+boundary tests. `make verify` passes (`0 issues`); `go test ./...` passes (all 8
+packages); `TestValidDoesNotAllocate` still 0 allocations; `make bench` passes with
+no regression (e.g. MarshalSmall 75.5 vs encoding/json 107.8 ns/op; Unmarshal
+193 vs 485 ns/op; comparable to easyjson); `./scripts/check-forbidden-imports.sh`
+reports "no direct or transitive forbidden imports and no linked reflect
+symbols"; no `encoding/json`/`reflect`/`unsafe` import in `internal/scanner`.
+
+List of tasks: T035.

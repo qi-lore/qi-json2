@@ -10,6 +10,11 @@ import "strconv"
 // local array. Documents that nest deeper grow the stack onto the heap.
 const nestingInline = 32
 
+// maxNestingDepth is the maximum container nesting depth, matching
+// encoding/json. Nesting of exactly maxNestingDepth levels is valid; opening one
+// container more is an "exceeded max depth" error.
+const maxNestingDepth = 10000
+
 // container is the kind of an open container.
 type container uint8
 
@@ -78,7 +83,9 @@ func (v *validator) run() bool {
 		switch c := data[i]; {
 		case c == '{':
 			i++
-			v.push(containerObject)
+			if !v.push(containerObject, i-1) {
+				return false
+			}
 			i = skipSpace(data, i)
 			if i >= n {
 				return v.failEnd(n)
@@ -106,7 +113,9 @@ func (v *validator) run() bool {
 			v.pop()
 		case c == '[':
 			i++
-			v.push(containerArray)
+			if !v.push(containerArray, i-1) {
+				return false
+			}
 			i = skipSpace(data, i)
 			if i >= n {
 				return v.failEnd(n)
@@ -205,13 +214,20 @@ func (v *validator) run() bool {
 	}
 }
 
-// push opens a container.
-func (v *validator) push(c container) {
+// push opens a container. It reports false and records "exceeded max depth" at
+// open, the index of the opening byte, when the container would nest deeper than
+// maxNestingDepth; nothing is pushed in that case.
+func (v *validator) push(c container, open int) bool {
+	if v.depth >= maxNestingDepth {
+		v.fail(open, "exceeded max depth")
+		return false
+	}
 	if v.depth == len(v.stack) {
 		v.grow()
 	}
 	v.stack[v.depth] = c
 	v.depth++
+	return true
 }
 
 // pop closes the innermost container.

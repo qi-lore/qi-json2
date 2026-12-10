@@ -506,3 +506,42 @@ func TestTokenizerDeepFrames(t *testing.T) {
 		t.Errorf("final Peek = %v, %v, want KindEnd, nil", k, err)
 	}
 }
+
+func TestTokenizerMaxNestingDepth(t *testing.T) {
+	// Nesting one level past the limit reports "exceeded max depth" at the
+	// 1-based position of the opening byte that exceeds the limit, for both
+	// container kinds.
+	tests := []struct {
+		name       string
+		doc        string
+		wantMsg    string
+		wantOffset int64
+	}{
+		{"arrays", nestedArrays(depthLimit + 1), "invalid character '[' exceeded max depth", depthLimit + 1},
+		{"objects", nestedObjects(depthLimit + 1), "invalid character '{' exceeded max depth", int64(depthLimit*len(`{"a":`) + 1)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := drive(NewTokenizer([]byte(tt.doc)))
+			if err == nil {
+				t.Fatalf("drive(%s) = nil, want an error", tt.name)
+			}
+			pe, ok := err.(Error)
+			if !ok {
+				t.Fatalf("drive(%s) error type = %T, want Error", tt.name, err)
+			}
+			if pe.msg != tt.wantMsg {
+				t.Errorf("message = %q, want %q", pe.msg, tt.wantMsg)
+			}
+			if pe.Offset != tt.wantOffset {
+				t.Errorf("offset = %d, want %d", pe.Offset, tt.wantOffset)
+			}
+		})
+	}
+
+	// Exactly at the limit the whole document is consumed without error.
+	if err := drive(NewTokenizer([]byte(nestedArrays(depthLimit)))); err != nil {
+		t.Fatalf("drive(at limit) = %v, want nil", err)
+	}
+}
