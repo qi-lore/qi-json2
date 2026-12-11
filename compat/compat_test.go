@@ -52,6 +52,34 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
+// TestTopLevelNull pins encoding/json's top-level null rule through the public
+// facade from an external module: decoding null into a generated struct is a
+// no-op, so the generated guard must not depend on module-internal helpers.
+func TestTopLevelNull(t *testing.T) {
+	in := Model{
+		ID:     5,
+		Name:   "kept",
+		Active: true,
+		Score:  1.5,
+		Count:  42,
+		Ratio:  1.5,
+		Tags:   []string{"a"},
+		Flags:  []bool{true},
+		IDs:    []int64{-1},
+		Counts: []uint64{3},
+		Scores: []float64{0.5},
+		Items:  []Item{{SKU: "A", Qty: 2, Price: 1.5}},
+		Note:   "n",
+	}
+	got := in
+	if err := json.Unmarshal([]byte("null"), &got); err != nil {
+		t.Fatalf("Unmarshal(null) = %v, want nil", err)
+	}
+	if !modelsEqual(got, in) {
+		t.Fatalf("top-level null mutated Model:\n got %+v\nwant %+v", got, in)
+	}
+}
+
 // modelsEqual reports whether two Models carry the same values.
 func modelsEqual(a, b Model) bool {
 	return a.ID == b.ID &&

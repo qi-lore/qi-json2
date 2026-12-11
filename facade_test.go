@@ -236,6 +236,29 @@ func TestNumberRoundTrip(t *testing.T) {
 	}
 }
 
+// TestNumberNullPreserved pins encoding/json's v1 rule for a top-level null
+// decoded into a string-kinded value: null is a no-op, not an error, and the
+// value is left unchanged. A literal of any other non-number kind still errors.
+func TestNumberNullPreserved(t *testing.T) {
+	n := json.Number("7.5")
+	if err := json.Unmarshal([]byte("null"), &n); err != nil {
+		t.Fatalf("Unmarshal(null) = %v, want nil", err)
+	}
+	if n.String() != "7.5" {
+		t.Fatalf("Number = %q, want %q (unchanged by null)", n, "7.5")
+	}
+
+	var s json.Number
+	err := json.Unmarshal([]byte(`"x"`), &s)
+	if err == nil {
+		t.Fatal("expected an error for a string literal decoded into Number")
+	}
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		t.Fatalf("error = %T (%v), want *json.UnmarshalTypeError", err, err)
+	}
+}
+
 func TestNumberInvalidLiteral(t *testing.T) {
 	if _, err := json.Marshal(json.Number("abc")); err == nil {
 		t.Fatal("expected an error for an invalid Number literal")

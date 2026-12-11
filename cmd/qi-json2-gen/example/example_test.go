@@ -114,6 +114,44 @@ func TestModelDecodeCaseInsensitiveKey(t *testing.T) {
 	}
 }
 
+// TestDecodeTopLevelNull pins encoding/json's top-level null rule: a null
+// document is a no-op that leaves a pre-populated destination untouched, for
+// every generated struct type and with surrounding whitespace.
+func TestDecodeTopLevelNull(t *testing.T) {
+	in := Model{
+		ID:     5,
+		Name:   "kept",
+		Active: true,
+		Score:  1.5,
+		Tags:   []string{"a"},
+		Items:  []Item{{SKU: "A", Qty: 1, Price: 2.5}},
+		Note:   "n",
+	}
+	got := in
+	if err := decode.Unmarshal([]byte(" \nnull\t"), &got); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if !modelsEqual(got, in) {
+		t.Fatalf("top-level null mutated Model:\n got %+v\nwant %+v", got, in)
+	}
+
+	item := Item{SKU: "A", Qty: 2, Price: 1.5}
+	if err := decode.Unmarshal([]byte("null"), &item); err != nil {
+		t.Fatalf("decode Item: %v", err)
+	}
+	if item != (Item{SKU: "A", Qty: 2, Price: 1.5}) {
+		t.Fatalf("top-level null mutated Item: %+v", item)
+	}
+
+	fold := Fold{ID: 7, Upper: 8, Name: "kept", Kelvin: 9}
+	if err := decode.Unmarshal([]byte("null"), &fold); err != nil {
+		t.Fatalf("decode Fold: %v", err)
+	}
+	if fold != (Fold{ID: 7, Upper: 8, Name: "kept", Kelvin: 9}) {
+		t.Fatalf("top-level null mutated Fold: %+v", fold)
+	}
+}
+
 // TestModelDecodeNullScalarPreserved pins encoding/json's v1 null-vs-zero rule
 // through the binding: a JSON null for the scalar id leaves a pre-populated
 // target unchanged, while a value is decoded.

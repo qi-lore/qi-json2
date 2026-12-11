@@ -303,6 +303,25 @@ func (r *Reader) ReadRaw() ([]byte, error) {
 	return raw, nil
 }
 
+// BeginObjectOrNull begins the innermost object, or consumes a JSON null and
+// reports it. encoding/json v1 treats a top-level null as a no-op, so a
+// generated decoder calls this instead of BeginObject and leaves its receiver
+// untouched when null is true. The tokenizer caches the peek, so the object
+// path costs no more than BeginObject alone.
+func (r *Reader) BeginObjectOrNull() (bool, error) {
+	if r.err != nil {
+		return false, r.err
+	}
+	k, err := r.tok.Peek()
+	if err != nil {
+		return false, r.fail(err)
+	}
+	if k != scanner.KindNull {
+		return false, r.BeginObject()
+	}
+	return true, r.ReadNull()
+}
+
 // BeginObject starts a JSON object. Read each member as Key followed by its
 // value, end it with EndObject.
 func (r *Reader) BeginObject() error {

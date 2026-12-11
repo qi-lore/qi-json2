@@ -329,6 +329,63 @@ func TestReaderIsNull(t *testing.T) {
 	}
 }
 
+// TestReaderBeginObjectOrNull pins the generated decoder's entry point: an
+// object is begun normally, a top-level null is consumed and reported as a
+// no-op, a non-object value is a type error, and both a sticky error and a peek
+// failure surface instead of being mistaken for a null document.
+func TestReaderBeginObjectOrNull(t *testing.T) {
+	r := NewReader([]byte(`{"a":1}`))
+	if null, err := r.BeginObjectOrNull(); err != nil || null {
+		t.Fatalf("BeginObjectOrNull({}) = %v, %v, want false, nil", null, err)
+	}
+	if _, err := r.Key(); err != nil {
+		t.Fatalf("Key: %v", err)
+	}
+	if v, err := r.ReadInt(); err != nil || v != 1 {
+		t.Fatalf("ReadInt = %d, %v, want 1", v, err)
+	}
+	if err := r.EndObject(); err != nil {
+		t.Fatalf("EndObject: %v", err)
+	}
+	if err := r.finish(); err != nil {
+		t.Fatalf("finish after object = %v", err)
+	}
+
+	r = NewReader([]byte("null"))
+	if null, err := r.BeginObjectOrNull(); err != nil || !null {
+		t.Fatalf("BeginObjectOrNull(null) = %v, %v, want true, nil", null, err)
+	}
+	if err := r.finish(); err != nil {
+		t.Fatalf("finish after null = %v", err)
+	}
+
+	r = NewReader([]byte(`[1]`))
+	if null, err := r.BeginObjectOrNull(); err == nil || null {
+		t.Fatalf("BeginObjectOrNull([1]) = %v, %v, want false, an error", null, err)
+	}
+
+	r = NewReader([]byte("1"))
+	if _, err := r.ReadInt(); err != nil {
+		t.Fatalf("ReadInt: %v", err)
+	}
+	if _, err := r.BeginObjectOrNull(); err == nil {
+		t.Fatal("BeginObjectOrNull after a completed root: want the sticky error")
+	}
+
+	r = NewReader([]byte(`{"x":1}`))
+	if _, err := r.Key(); err == nil {
+		t.Fatal("Key outside an object: want an error")
+	}
+	if null, err := r.BeginObjectOrNull(); err == nil || null {
+		t.Fatalf("BeginObjectOrNull after a sticky error = %v, %v, want false, an error", null, err)
+	}
+
+	r = NewReader([]byte(""))
+	if null, err := r.BeginObjectOrNull(); err == nil || null {
+		t.Fatalf("BeginObjectOrNull(empty) = %v, %v, want false, an error", null, err)
+	}
+}
+
 func TestReaderSkip(t *testing.T) {
 	const in = `{"a":[1,{"b":2}],"c":null}`
 	r := NewReader([]byte(in))
